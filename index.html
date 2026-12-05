@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#2b1a12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Guitar House">
+<title>Guitar House หลังบ้าน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical front-desk book for a small family guesthouse; big touch targets, Thai first.
+   IDEA: the counter ledger of a guitar-themed house: rosewood cover, spruce-coloured pages.
+   PICTURE: the working app itself; a sound-hole mark in the rosewood header band.
+   COLOUR/TYPE: rosewood #2b1a12 band, warm page, mahogany action colour, honey accent; Kanit titles, IBM Plex Sans Thai body.
+   LAYOUT: one column up to 640px, bottom tab bar, sheets slide up for forms. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f1ea,#16110e);--card:light-dark(#fff,#221a15);--ink:light-dark(#1f1712,#f3ebe3);--mut:light-dark(#6f6259,#b3a499);--line:light-dark(#e6dcd1,#3a2e26);--pri:light-dark(#8c3b14,#ef9a5f);--priInk:light-dark(#fff,#1a0f08);--acc:#e2a43a;--in:light-dark(#1d7048,#6fd6a2);--out:light-dark(#a8291f,#ff9488);--soft:light-dark(#f1e7dc,#2c221c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Kanit,"IBM Plex Sans Thai",sans-serif;font-weight:600;line-height:1.15;margin:0}
+h2{font-size:22px}h3{font-size:17px}
+header{background:#2b1a12;color:#f6e9da;padding:calc(14px + env(safe-area-inset-top)) 16px 16px}
+.hd{max-width:640px;margin:auto;display:flex;align-items:center;gap:12px}
+.hd h1{font-size:22px}.hd small{display:block;color:#d9b98f;font-size:13px}
+.role{margin-left:auto;font:inherit;font-size:13px;background:#4a2c1c;color:#f6e9da;border:0;border-radius:99px;padding:6px 12px;white-space:nowrap;min-height:34px;cursor:pointer}
+.demo{background:var(--acc);color:#2b1a12;text-align:center;font-size:13px;padding:6px 12px}
+main{max-width:640px;margin:auto;padding:16px 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center}.grow{flex:1}
+.mut{color:var(--mut);font-size:14px}
+.btn{font:inherit;font-weight:600;min-height:44px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.p{background:var(--pri);color:var(--priInk);border-color:transparent}
+.btn.d{color:var(--out)}.btn:disabled{opacity:.5}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.it:focus-visible,nav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.big{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}.big .btn{min-height:58px}
+.it{display:flex;gap:10px;align-items:center;padding:11px 2px;border:0;border-top:1px solid var(--line);cursor:pointer;color:inherit;width:100%;background:none;font:inherit;text-align:left}
+.it:first-of-type{border-top:0}
+.rm{font-family:Kanit;font-weight:600;background:var(--soft);border-radius:9px;min-width:48px;padding:6px;text-align:center;white-space:nowrap}
+.amt{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;font-weight:600}
+.amt.in{color:var(--in)}.amt.out{color:var(--out)}
+.tag{font-size:12px;border-radius:99px;padding:2px 9px;background:var(--soft);white-space:nowrap;display:inline-block}
+.tag.warn{background:light-dark(#fde7c4,#4a3616)}.tag.ok{background:light-dark(#d8f0e2,#173a28)}.tag.cx{background:light-dark(#f6d6d3,#47201c)}
+label{display:block;font-size:14px;font-weight:500;margin:10px 0 4px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:70px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg .btn{flex:1;font-weight:500;padding:6px 8px}.seg .on{background:var(--pri);color:var(--priInk);border-color:transparent}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.chips .btn{flex:none;min-height:38px;padding:4px 12px;font-weight:500}.chips .on{background:var(--ink);color:var(--bg)}
+nav{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav a{flex:1;max-width:128px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px 8px;font-size:12px;color:var(--mut);text-decoration:none;min-height:58px}
+nav a.on{color:var(--pri);font-weight:600}nav svg{width:24px;height:24px}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.kpi b{display:block;font-family:Kanit;font-size:clamp(17px,5vw,24px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bar{height:8px;border-radius:9px;background:var(--soft);margin-top:4px}.bar i{display:block;height:100%;border-radius:9px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mut);font-weight:500}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#ov{position:fixed;inset:0;background:#0008;display:none;z-index:10}#ov.on{display:block}
+#sh{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom));z-index:11;transform:translateY(105%);transition:transform .22s ease;max-width:640px;margin:auto;visibility:hidden}
+#sh.on{transform:none;visibility:visible}
+@media(prefers-reduced-motion:reduce){#sh{transition:none}}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:20;display:none;max-width:90vw;font-size:15px}
+.empty{padding:14px 0;color:var(--mut);text-align:center}
+.warnbox{background:light-dark(#fde7c4,#4a3616);border-radius:10px;padding:8px 10px;font-size:14px;margin-top:8px}
+.who{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.who .on{background:var(--pri);color:var(--priInk);border-color:transparent}
+.rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.rc{font:inherit;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:11px;padding:8px 10px;min-height:56px;cursor:pointer;line-height:1.35}
+.rc.wide{width:100%;margin-bottom:8px}.rc small{color:var(--mut);font-size:13px}.rc.on{border:2px solid var(--pri);background:var(--soft)}.rc:disabled{opacity:.55;cursor:not-allowed}.rc .busy{color:var(--out)}
+.ck{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:44px;margin:0;font-weight:500}.ck input{width:20px;min-height:0}
+.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.wd{text-align:center;font-size:13px;color:var(--mut)}
+.cd{font:inherit;border:1px solid var(--line);background:light-dark(#e3f3ea,#183528);color:var(--ink);border-radius:9px;padding:4px 2px;min-height:62px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
+.cd b{font-size:15px}.cd small{font-size:11px;color:var(--mut);white-space:nowrap}.cd i{font-style:normal;font-size:11px;background:var(--pri);color:var(--priInk);border-radius:6px;padding:0 4px;white-space:nowrap}
+.cd.low{background:light-dark(#fde7c4,#4a3616)}.cd.full{background:light-dark(#f6d6d3,#47201c)}.cd.td{border:2px solid var(--acc)}.cd.sel{outline:3px solid var(--pri);outline-offset:1px}
+.lg{display:inline-block;width:12px;height:12px;border-radius:3px;background:light-dark(#e3f3ea,#183528);border:1px solid var(--line);margin:0 4px 0 8px;vertical-align:-1px}.lg.low{background:light-dark(#fde7c4,#4a3616)}.lg.full{background:light-dark(#f6d6d3,#47201c)}
+.al{padding:8px 10px;border-radius:9px;margin-top:6px;background:var(--soft);font-size:15px}.al.ok{background:light-dark(#d8f0e2,#173a28)}.al.warn{background:light-dark(#fde7c4,#4a3616)}.al.cx{background:light-dark(#f6d6d3,#47201c)}
+nav a{font-size:11px}
+a{color:var(--pri)}
+</style>
+</head>
+<body>
+<header><div class="hd">
+<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#e2a43a"/><circle cx="20" cy="20" r="13" fill="#5a3320"/><circle cx="20" cy="20" r="9" fill="#120a06"/><g stroke="#f3e2c6" stroke-width="1"><path d="M15 2v36M18.3 2v36M21.7 2v36M25 2v36"/></g></svg>
+<div><h1>Guitar House</h1><small>ระบบหลังบ้าน @Banhip</small></div>
+<button class="role" id="role" hidden></button></div></header>
+<div class="demo" id="demo" hidden>ตัวอย่างหน้าตา v3 · รายการชื่อ "ตัวอย่าง" เป็นข้อมูลสมมติ ข้อมูลที่กรอกจะหายเมื่อปิดหน้า</div>
+<main id="main"><div class="card">กำลังโหลด…</div></main>
+<nav id="nav"></nav>
+<div id="ov"></div><div id="sh" role="dialog" aria-modal="true"></div><div id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const addDays=(s,k)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,d+k));return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-'+pad(t.getUTCDate())};
+const dayN=s=>{const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const num=v=>{const n=parseFloat(String(v??'').replace(/,/g,''));return isFinite(n)?n:0};
+const baht=n=>(Math.round(n*100)/100).toLocaleString('th-TH',{maximumFractionDigits:2});
+const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const TMF=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const thD=s=>{if(!s)return'';const [y,m,d]=String(s).split('-').map(Number);return d+' '+TM[m-1]+' '+String((y+543)%100).padStart(2,'0')};
+// values stored in the sheet are Thai words so the sheet stays readable
+const BK='จองแล้ว',IN='เข้าพักอยู่',OUT='เช็คเอาท์แล้ว',CX='ยกเลิก';
+const STC={[BK]:'warn',[IN]:'ok',[OUT]:'',[CX]:'cx'};
+const DEP='มัดจำ',PAY='ชำระค่าห้อง',REF='คืนเงินลูกค้า',TIN='รายรับ',TOUT='รายจ่าย';
+const METH=['โอนเข้า KBank (บริษัท)','เงินสด','อื่น ๆ'];
+const ROOMS=[['G1','บ้านกีตาร์','ห้องสีฟ้า · Single',2,890],['G2','บ้านกีตาร์','ห้องสีเขียว · Single',2,890],['G3','บ้านกีตาร์','ห้องสีน้ำตาล · Double',2,890],['G4','บ้านกีตาร์','Family สีเหลือง · เตียง 5 ฟุต ×2',4,1490],['G5','บ้านกีตาร์','ห้องสีเทา · Single',2,890],['G6','บ้านกีตาร์','ห้องสีชมพู · Double',2,890],
+['G7','เรือนไทย','Single',null,850],['G8','เรือนไทย','Double',null,850],
+['G9','บ้านริมน้ำ','Double + โซฟาเบด',3,1290],['G10','บ้านริมน้ำ','Single + โซฟาเบด',3,1290],['G11','บ้านริมน้ำ','Single + โซฟาเบด',3,1290],['G12','บ้านริมน้ำ','กระท่อม · เตียง 5 ฟุต',2,700],
+['G13','บ้านวิวแม่น้ำ ชั้น 2','ขายเหมาทั้งหลัง',6,2000],['G14','บ้านจามจุรี','Single',2,990]].map(([id,house,desc,cap,price])=>({id,house,desc,cap,price}));
+const RM=Object.fromEntries(ROOMS.map(r=>[r.id,r]));
+const HOUSES=[...new Set(ROOMS.map(r=>r.house))];
+const KR_PRICE=2000;
+const WHOLE=[{id:'gh',name:'เหมาบ้านกีตาร์ (G1–G6)',units:['G1','G2','G3','G4','G5','G6'],cap:14,price:5940,note:''},{id:'th',name:'เหมาเรือนไทย (G7–G8)',units:['G7','G8'],cap:4,price:1500,note:''},{id:'rv',name:'เหมาบ้านริมน้ำ (G9–G12)',units:['G9','G10','G11','G12','KR'],cap:11,price:6500,note:'รวมห้องคาราโอเกะและครัว'}];
+const XBED=['G1','G2','G3','G4','G5','G6','G7','G8'];
+const unitsOf=b=>b.mode==='whole'?(WHOLE.find(w=>w.id===b.whole)?.units||[]):[...(b.rooms||[]),...(b.karaoke?['KR']:[])];
+const roomIds=b=>unitsOf(b).filter(u=>u!=='KR');
+const roomsLabel=b=>b.mode==='whole'?(WHOLE.find(w=>w.id===b.whole)?.name||''):[(b.rooms||[]).join(', '),b.karaoke?'คาราโอเกะ':''].filter(Boolean).join(' + ');
+const rmShort=b=>b.mode==='whole'?'เหมา':(b.rooms||[]).length>1?(b.rooms||[]).length+' ห้อง':((b.rooms||[])[0]||(b.karaoke?'KR':'–'));
+function clash(us,ci,co,selfId){if(!ci||!co||co<=ci)return[];return S.bookings.filter(b=>b.id!==selfId&&b.status!==CX&&b.status!==OUT&&b.checkIn<co&&b.checkOut>ci&&unitsOf(b).some(u=>us.includes(u)))}
+const S={me:null,rooms:[],incomeCats:[],expenseCats:[],bookings:[],entries:[],sheetUrl:'',tab:'home',bq:'',bf:'all',mm:today().slice(0,7),sm:today().slice(0,7),cm:today().slice(0,7),cd:'',users:[]};
+const isAdmin=()=>S.me?.role==='admin';
+const paid=b=>(b.payments||[]).reduce((s,p)=>s+(p.kind===REF?-1:1)*num(p.amount),0);
+const nights=b=>b.checkIn&&b.checkOut?Math.max(0,dayN(b.checkOut)-dayN(b.checkIn)):0;
+const safeUrl=u=>/^(https:|blob:)/.test(String(u||''))?String(u):'';
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3500)}
+
+/* ---------- backend: Google Apps Script when deployed, in-memory demo otherwise ---------- */
+const API_URL='https://script.google.com/macros/s/AKfycbzT1nk2VmXGDIBOJMnrqeByDR0BkZO9imjSCVoYhR3Fg3kt57XwJflW7X7SmkHrkxTvcQ/exec';
+const LIVE=true;
+let CRED=null;
+async function gs(fn,...a){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),45000);
+try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a}),signal:ctl.signal,redirect:'follow'});const j=await r.json();if(j.err)throw new Error(j.err);return j.ok}
+catch(e){if(e.name==='AbortError')throw new Error('เชื่อมต่อช้าเกินไป ลองใหม่อีกครั้ง');if(e instanceof TypeError)throw new Error('เชื่อมต่อระบบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่');throw e}finally{clearTimeout(tm)}}
+const DEMO=(()=>{const U=[['แมว','admin'],['ศิระ','admin'],['PP','admin'],['มิว','admin'],['มด','admin'],['นุ่น','admin'],['บาส','staff']];
+const D={rooms:ROOMS.map(r=>r.id),incomeCats:['ห้องคาราโอเกะ (ไม่ได้จองห้อง)','อื่น ๆ'],expenseCats:['ค่าไฟ','ค่าพนักงานประจำ','ค่าพาร์ทไทม์','ของใช้ในห้องพัก','ซ่อมบำรุง','อื่น ๆ'],bookings:[],payments:[],entries:[]};
+{const t=today(),A=(n,ci,nn,o)=>{const b={id:'S'+D.bookings.length,name:n,checkIn:addDays(t,ci),checkOut:addDays(t,ci+nn),status:ci<0?IN:BK,createdBy:'ตัวอย่าง',mode:'rooms',rooms:[],whole:'',karaoke:false,xbeds:[],total:0,depositDue:0,...o};b.room=roomsLabel(b);D.bookings.push(b)};
+A('ตัวอย่าง คุณเอ',-1,2,{rooms:['G1','G2']});A('ตัวอย่าง คุณบี',0,1,{rooms:['G14']});A('ตัวอย่าง คุณซี',1,2,{mode:'whole',whole:'rv'});A('ตัวอย่าง คุณดี',3,1,{rooms:['G13']});A('ตัวอย่าง คณะอี',8,2,{mode:'whole',whole:'gh'});}
+const id=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const slip=s=>s&&s.blob?URL.createObjectURL(s.blob):'';
+const st=me=>({me,rooms:D.rooms,incomeCats:D.incomeCats,expenseCats:D.expenseCats,sheetUrl:'',bookings:D.bookings.map(b=>({...b,payments:D.payments.filter(p=>p.bookingId===b.id)})),entries:D.entries.filter(e=>me.role==='admin'||e.by===me.name)});
+const W={saveBooking(me,p){let b=p.id&&D.bookings.find(x=>x.id===p.id);if(b)Object.assign(b,p.b);else{b={...p.b,id:id('B'),status:BK,createdBy:me.name};D.bookings.push(b);if(p.dep&&num(p.dep.amount)>0)D.payments.push({...p.dep,id:id('P'),bookingId:b.id,kind:DEP,slipUrl:slip(p.dep.slip),by:me.name})}},
+addPayment(me,p){D.payments.push({...p,id:id('P'),slipUrl:slip(p.slip),by:me.name})},
+delPayment(me,p){if(me.role!=='admin')throw new Error('เฉพาะผู้ดูแล');D.payments=D.payments.filter(x=>x.id!==p.id)},
+setStatus(me,p){const b=D.bookings.find(x=>x.id===p.id);if(b)b.status=p.status},
+delBooking(me,p){if(me.role!=='admin')throw new Error('เฉพาะผู้ดูแล');D.bookings=D.bookings.filter(x=>x.id!==p.id);D.payments=D.payments.filter(x=>x.bookingId!==p.id)},
+saveEntry(me,p){let e=p.id&&D.entries.find(x=>x.id===p.id);const u=slip(p.slip);if(e){if(me.role!=='admin'&&e.by!==me.name)throw new Error('แก้ได้เฉพาะรายการของตัวเอง');Object.assign(e,p.e,u?{slipUrl:u}:{})}else D.entries.push({...p.e,id:id('E'),slipUrl:u,by:me.name})},
+delEntry(me,p){const e=D.entries.find(x=>x.id===p.id);if(e&&me.role!=='admin'&&e.by!==me.name)throw new Error('ลบได้เฉพาะรายการของตัวเอง');D.entries=D.entries.filter(x=>x.id!==p.id)},
+exportMonth(){throw new Error('โหมดตัวอย่าง: ปุ่มนี้จะสร้างแท็บสรุปใน Google Sheets เมื่อเชื่อมจริง')}};
+return{users:async()=>U.map(u=>u[0]),api:async(a,c,p)=>{const u=U.find(x=>x[0]===c?.name);if(!u)throw new Error('กรุณาเข้าสู่ระบบ');const me={name:u[0],role:u[1]};if(a!=='state'){if(!W[a])throw new Error('unknown');W[a](me,p||{})}return st(me)}}})();
+async function toB64(blob){const b=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(blob)});return b.split(',')[1]}
+async function prepSlip(f){if(!f||!f.size)return null;if(f.size>8e6&&!f.type.startsWith('image/'))throw new Error('ไฟล์ใหญ่เกิน 8 MB');let blob=f;
+if(f.type.startsWith('image/')){try{const bm=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82))||f}catch(e){blob=f}}
+return LIVE?{data:await toB64(blob),mime:blob.type||'image/jpeg'}:{blob}}
+async function api(a,p){const r=LIVE?await gs('api',a,CRED,p||null):await DEMO.api(a,CRED,p);Object.assign(S,r);render();return r}
+const errMsg=e=>e?.message||String(e);
+
+/* ---------- views ---------- */
+const IC={cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 18h2"/>',home:'<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/>',bookings:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',money:'<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',summary:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'};
+function tabs(){const t=[['home','หน้าแรก'],['cal','ปฏิทิน'],['bookings','การจอง'],['money','รายรับ-จ่าย']];if(isAdmin())t.push(['summary','สรุปเดือน']);return t}
+function renderNav(){$('#nav').innerHTML=S.me?tabs().map(([k,l])=>`<a href="#${k}" class="${S.tab===k?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${IC[k]}</svg>${l}</a>`).join(''):'';
+const r=$('#role');r.hidden=!S.me;if(S.me)r.textContent=S.me.name+' · '+(isAdmin()?'ผู้ดูแล':'พนักงาน')}
+function route(){const h=location.hash.slice(1);S.tab=tabs().some(t=>t[0]===h)?h:'home';render()}
+addEventListener('hashchange',route);
+function render(){renderNav();if(!S.me){$('#main').innerHTML=vLogin();bindLogin();return}if(!tabs().some(t=>t[0]===S.tab))S.tab='home';$('#main').innerHTML={home:vHome,cal:vCal,bookings:vBookings,money:vMoney,summary:vSummary}[S.tab]();bindView()}
+function bRow(b){const p=paid(b),t=num(b.total);const due=b.status!==CX&&t>0&&p<t;return `<button class="it" data-b="${esc(b.id)}"><span class="rm">${esc(rmShort(b))}</span><span class="grow"><b>${esc(b.name)}</b><br><span class="mut">${esc(roomsLabel(b))}<br>${thD(b.checkIn)} → ${thD(b.checkOut)} · ${nights(b)} คืน</span></span><span style="text-align:right"><span class="tag ${STC[b.status]||''}">${esc(b.status)}</span><br><span class="mut">${t?(due?'ค้าง '+baht(t-p):'ชำระครบ'):(p?'รับแล้ว '+baht(p):'ยังไม่รับเงิน')}</span></span></button>`}
+const list=(a,e)=>a.length?a.map(bRow).join(''):`<div class="empty">${e}</div>`;
+let pick='';
+function vLogin(){return `<div class="card"><h2>เข้าสู่ระบบ</h2><p class="mut">เลือกชื่อของคุณ แล้วใส่ PIN ที่ได้รับจากเจ้าของ</p><div class="who" style="margin:12px 0">${S.users.map(n=>`<button class="btn ${pick===n?'on':''}" data-u="${esc(n)}">${esc(n)}</button>`).join('')||'<span class="mut">กำลังเชื่อมต่อระบบ… ครั้งแรกอาจใช้เวลา 5–10 วินาที</span>'}</div>
+<form id="lf"><label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" ${LIVE?'required':''} placeholder="${LIVE?'':'โหมดตัวอย่าง: เว้นว่างได้'}"><button class="btn p" style="width:100%;margin-top:14px" id="lb">เข้าสู่ระบบ</button></form>
+${LIVE?'':'<p class="mut">ลองเลือก "บาส" เพื่อดูหน้าจอของพนักงาน และเลือกชื่ออื่นเพื่อดูหน้าจอผู้ดูแล</p>'}</div>`}
+function bindLogin(){$('#main').querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>{pick=x.dataset.u;$('#main').querySelectorAll('[data-u]').forEach(y=>y.classList.toggle('on',y===x));$('#pin').focus()});
+$('#lf').onsubmit=async ev=>{ev.preventDefault();if(!pick){toast('เลือกชื่อก่อน');return}const b=$('#lb');b.disabled=true;CRED={name:pick,pin:$('#pin').value.trim()};
+try{await api('state');try{localStorage.setItem('gh_cred',JSON.stringify(CRED))}catch(e){}location.hash='home'}catch(e){CRED=null;toast(errMsg(e));b.disabled=false}}}
+function dayInfo(d){const A=S.bookings.filter(b=>b.status!==CX);const nx=addDays(d,1);
+const busy=u=>clash([u],d,nx,'').length>0;
+return{arr:A.filter(b=>b.checkIn===d),dep:A.filter(b=>b.checkOut===d),stay:A.filter(b=>b.checkIn<d&&b.checkOut>d),free:ROOMS.filter(r=>!busy(r.id)),kr:!busy('KR')}}
+function alerts(){const d=today(),t1=addDays(d,1),A=S.bookings.filter(b=>b.status!==CX),L=[];
+const a0=A.filter(b=>b.checkIn===d&&b.status===BK),d0=A.filter(b=>b.checkOut<=d&&b.status===IN),a1=A.filter(b=>b.checkIn===t1&&b.status===BK),late=A.filter(b=>b.status===BK&&b.checkIn<d),nd=A.filter(b=>b.status===BK&&b.checkIn<=addDays(d,3)&&paid(b)<num(b.depositDue));
+const fr=dayInfo(d).free.length;
+if(a0.length)L.push(['ok',`วันนี้มีแขกเข้า ${a0.length} ราย: ${a0.map(b=>b.name+' ('+rmShort(b)+')').join(', ')}`]);
+if(d0.length)L.push(['warn',`ต้องเช็คเอาท์วันนี้ ${d0.length} ราย: ${d0.map(b=>b.name).join(', ')}`]);
+if(a1.length)L.push(['',`พรุ่งนี้มีแขกเข้า ${a1.length} ราย: ${a1.map(b=>b.name+' ('+rmShort(b)+')').join(', ')}`]);
+if(nd.length)L.push(['cx',`มัดจำยังไม่ครบ และจะเข้าพักใน 3 วัน: ${nd.map(b=>b.name).join(', ')}`]);
+if(late.length)L.push(['cx',`เลยวันเข้าพักแต่ยังไม่เช็คอิน: ${late.map(b=>b.name).join(', ')}`]);
+L.push(['',`คืนนี้ว่าง ${fr} จาก ${ROOMS.length} ห้อง`]);
+return `<div class="card"><h3>แจ้งเตือน</h3>${L.map(([c,t])=>`<div class="al ${c}">${esc(t)}</div>`).join('')}</div>`}
+function vCal(){const m=S.cm,[y,mo]=m.split('-').map(Number),first=m+'-01',dim=new Date(Date.UTC(y,mo,0)).getUTCDate(),lead=(new Date(Date.UTC(y,mo-1,1)).getUTCDay()+6)%7,td=today();
+if(!S.cd||!S.cd.startsWith(m))S.cd=td.startsWith(m)?td:first;
+let cells='';for(let i=0;i<lead;i++)cells+='<span></span>';
+for(let k=1;k<=dim;k++){const d=m+'-'+pad(k),I=dayInfo(d),f=I.free.length,lvl=f===0?'full':f<=4?'low':'';
+cells+=`<button class="cd ${lvl} ${d===S.cd?'sel':''} ${d===td?'td':''}" data-cd="${d}"><b>${k}</b><small>ว่าง ${f}</small>${I.arr.length?`<i>เข้า ${I.arr.length}</i>`:''}</button>`}
+const I=dayInfo(S.cd),blk=(t,a,e)=>`<div class="card"><h3>${t} (${a.length})</h3>${list(a,e)}</div>`;
+return `<div class="row" style="margin-bottom:10px"><button class="btn" data-mv="-1" aria-label="เดือนก่อน">‹</button><h2 class="grow" style="text-align:center">${TMF[mo-1]} ${y+543}</h2><button class="btn" data-mv="1" aria-label="เดือนถัดไป">›</button></div>
+<div class="card" style="padding:10px"><div class="cg">${['จ','อ','พ','พฤ','ศ','ส','อา'].map(x=>`<span class="wd">${x}</span>`).join('')}${cells}</div>
+<p class="mut" style="margin:8px 0 0"><span class="lg"></span>ว่างหลายห้อง <span class="lg low"></span>ว่าง 1–4 ห้อง <span class="lg full"></span>เต็ม</p></div>
+<h2 style="margin:16px 0 8px">${thD(S.cd)}</h2>
+<div class="card"><h3>ห้องว่างคืนนี้ ${I.free.length}/${ROOMS.length}</h3><p style="margin:6px 0 0;display:flex;flex-wrap:wrap;gap:6px">${I.free.map(r=>`<span class="tag ok" style="font-size:14px">${r.id}</span>`).join('')||'<span class="mut">เต็มทุกห้อง</span>'}${I.kr?'<span class="tag ok" style="font-size:14px">คาราโอเกะ</span>':''}</p></div>
+${blk('เข้าพัก',I.arr,'ไม่มีแขกเข้า')}${blk('เช็คเอาท์',I.dep,'ไม่มีแขกออก')}${blk('พักต่อจากคืนก่อน',I.stay,'ไม่มี')}
+<button class="btn p" id="nb" style="width:100%">+ จองวันนี้</button>`}
+function vHome(){const d=today(),A=S.bookings.filter(b=>b.status!==CX);
+const ci=A.filter(b=>b.checkIn===d&&b.status===BK),co=A.filter(b=>b.checkOut<=d&&b.status===IN),stay=A.filter(b=>b.status===IN),up=A.filter(b=>b.status===BK&&b.checkIn>d&&b.checkIn<=addDays(d,7)).sort((a,b)=>a.checkIn<b.checkIn?-1:1),late=A.filter(b=>b.status===BK&&b.checkIn<d),nodep=A.filter(b=>b.status===BK&&paid(b)<num(b.depositDue||0)/1||b.status===BK&&paid(b)<=0);
+const busy=u=>clash([u],d,addDays(d,1),'').length>0,free=ROOMS.filter(r=>!busy(r.id));
+const board=HOUSES.map(h=>`<div style="margin-top:8px"><span class="mut">${esc(h)}</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:3px">${ROOMS.filter(r=>r.house===h).map(r=>`<span class="tag ${busy(r.id)?'cx':'ok'}" style="font-size:14px">${r.id}</span>`).join('')}${h==='บ้านริมน้ำ'?`<span class="tag ${busy('KR')?'cx':'ok'}" style="font-size:14px">คาราโอเกะ</span>`:''}</div></div>`).join('');
+return `<p class="mut" style="margin:0 0 10px">วันนี้ ${thD(d)} · สวัสดีคุณ${esc(S.me.name)}</p>
+<div class="big"><button class="btn p" id="nb">+ จองใหม่</button><button class="btn" data-ne="${TOUT}">+ รายจ่าย</button></div>
+${alerts()}
+<div class="card"><h3>ห้องว่างคืนนี้ ${free.length}/${ROOMS.length} ห้อง</h3>${board}<p class="mut" style="margin:8px 0 0">สีเขียว = ว่าง · สีแดง = มีแขก</p></div>
+<div class="card"><h3>เช็คอินวันนี้ (${ci.length})</h3>${list(ci,'ไม่มีแขกเข้าวันนี้')}</div>
+<div class="card"><h3>ต้องเช็คเอาท์ (${co.length})</h3>${list(co,'ไม่มีแขกออกวันนี้')}</div>
+<div class="card"><h3>กำลังเข้าพัก (${stay.length})</h3>${list(stay,'ยังไม่มีแขกเข้าพัก')}</div>
+<div class="card"><h3>จะเข้าพักใน 7 วัน (${up.length})</h3>${list(up,'ยังไม่มีการจอง')}</div>
+${late.length?`<div class="card"><h3>เลยวันเข้าพักแต่ยังไม่เช็คอิน (${late.length})</h3>${list(late,'')}</div>`:''}
+<div class="card"><h3>มัดจำยังไม่ครบ 50% (${nodep.length})</h3>${list(nodep,'รับมัดจำครบทุกการจองแล้ว')}</div>
+<p class="mut" style="text-align:center"><button class="btn" id="rf">รีเฟรชข้อมูล</button> <button class="btn" id="lo">ออกจากระบบ</button></p>`}
+function vBookings(){return `<div class="row" style="margin-bottom:10px"><h2 class="grow">การจอง</h2><button class="btn p" id="nb">+ จองใหม่</button></div>
+<input id="bq" type="search" placeholder="ค้นหาชื่อ เบอร์โทร หรือห้อง" value="${esc(S.bq)}" aria-label="ค้นหา">
+<div class="chips" style="margin:10px 0">${[['all','ทั้งหมด'],[BK,BK],[IN,IN],[OUT,OUT],[CX,CX]].map(([k,l])=>`<button class="btn ${S.bf===k?'on':''}" data-bf="${esc(k)}">${esc(l)}</button>`).join('')}</div><div class="card" id="bl"></div>`}
+function fillBL(){const q=S.bq.trim().toLowerCase();const a=S.bookings.filter(b=>(S.bf==='all'||b.status===S.bf)&&(!q||[b.name,b.phone,roomsLabel(b)].some(x=>String(x||'').toLowerCase().includes(q)))).sort((x,y)=>String(y.checkIn||'').localeCompare(String(x.checkIn||'')));const el=$('#bl');if(el){el.innerHTML=list(a,'ไม่พบการจอง');bindRows(el)}}
+function eRow(e){const i=e.type===TIN;return `<button class="it" data-e="${esc(e.id)}"><span class="grow"><b>${esc(e.cat)}</b>${e.slipUrl?' <span class="tag">มีสลิป</span>':''}<br><span class="mut">${thD(e.date)} · ${esc(e.method||'')}${e.note?' · '+esc(e.note):''}${isAdmin()?' · '+esc(e.by):''}</span></span><span class="amt ${i?'in':'out'}">${i?'+':'−'}${baht(num(e.amount))}</span></button>`}
+function vMoney(){const a=S.entries.filter(e=>String(e.date||'').startsWith(S.mm)).sort((x,y)=>String(y.date).localeCompare(String(x.date)));
+return `<h2 style="margin-bottom:10px">รายรับ-รายจ่าย</h2><div class="big"><button class="btn p" data-ne="${TIN}">+ รายรับ</button><button class="btn" data-ne="${TOUT}">+ รายจ่าย</button></div>
+<label for="mm">เดือน</label><input type="month" id="mm" value="${esc(S.mm)}">
+<p class="mut">${isAdmin()?'ทุกรายการของเดือนนี้ ไม่รวมมัดจำและค่าห้อง ซึ่งบันทึกอยู่ในแต่ละการจอง':'แสดงเฉพาะรายการที่คุณบันทึก'}</p>
+<div class="card">${a.length?a.map(eRow).join(''):'<div class="empty">ยังไม่มีรายการในเดือนนี้</div>'}</div>`}
+function monthData(m){const L=[];for(const b of S.bookings)for(const p of b.payments||[])if(String(p.date||'').startsWith(m))L.push({date:p.date,type:p.kind===REF?TOUT:TIN,cat:p.kind===DEP?'มัดจำห้องพัก':p.kind===PAY?'ค่าห้องพัก':REF,desc:(b.room?b.room+' ':'')+b.name,method:p.method||'',amount:num(p.amount),by:p.by});
+for(const e of S.entries)if(String(e.date||'').startsWith(m))L.push({date:e.date,type:e.type,cat:e.cat,desc:e.note||'',method:e.method||'',amount:num(e.amount),by:e.by});
+return L.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
+function vSummary(){if(!isAdmin())return'<div class="card">เฉพาะผู้ดูแลเท่านั้น</div>';const m=S.sm,L=monthData(m);const sum=t=>L.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0),tin=sum(TIN),tout=sum(TOUT);
+const grp=t=>{const g={};for(const x of L)if(x.type===t)g[x.cat]=(g[x.cat]||0)+x.amount;return Object.entries(g).sort((a,b)=>b[1]-a[1])};
+const bars=(rows,tot,col)=>rows.length?rows.map(([c,v])=>`<div style="margin:8px 0"><div class="row"><span class="grow">${esc(c)}</span><span class="amt">${baht(v)}</span></div><div class="bar"><i style="width:${tot?Math.max(2,v/tot*100):0}%;background:${col}"></i></div></div>`).join(''):'<div class="empty">ไม่มีรายการ</div>';
+const [y,mo]=m.split('-').map(Number),ms=m+'-01',me=addDays(ms,new Date(Date.UTC(y,mo,0)).getUTCDate());
+const act=S.bookings.filter(b=>b.status!==CX&&b.checkIn&&b.checkOut),nb=act.filter(b=>String(b.checkIn).startsWith(m)).length;
+const rn=act.reduce((s,b)=>s+roomIds(b).length*Math.max(0,Math.min(dayN(b.checkOut),dayN(me))-Math.max(dayN(b.checkIn),dayN(ms))),0),cap=(dayN(me)-dayN(ms))*ROOMS.length;
+const cx=S.bookings.filter(b=>b.status===CX&&String(b.checkIn||'').startsWith(m)).length,due=S.bookings.filter(b=>b.status!==CX&&num(b.total)>paid(b));
+return `<h2 style="margin-bottom:10px">สรุป ${TMF[mo-1]} ${y+543}</h2><label for="sm">เลือกเดือน</label><input type="month" id="sm" value="${esc(m)}" style="margin-bottom:12px">
+<div class="kpi"><div><span class="mut">รายรับ</span><b style="color:var(--in)">${baht(tin)}</b></div><div><span class="mut">รายจ่าย</span><b style="color:var(--out)">${baht(tout)}</b></div><div><span class="mut">คงเหลือ</span><b>${baht(tin-tout)}</b></div></div>
+<div class="card"><h3>การเข้าพัก</h3><p style="margin:6px 0 0">เช็คอินในเดือนนี้ <b>${nb}</b> การจอง · ยกเลิก <b>${cx}</b><br>ห้อง-คืนที่ขายได้ <b>${rn}</b>${cap?` จาก ${cap} (อัตราเข้าพัก ${baht(rn/cap*100)}%)`:''}</p><p class="mut" style="margin:4px 0 0">อัตราเข้าพัก = ห้อง-คืนที่ขายได้ ÷ (จำนวนวันในเดือน × จำนวนห้อง)</p></div>
+<div class="card"><h3>รายรับตามหมวด</h3>${bars(grp(TIN),tin,'var(--in)')}</div>
+<div class="card"><h3>รายจ่ายตามหมวด</h3>${bars(grp(TOUT),tout,'var(--out)')}</div>
+<div class="card"><h3>ยอดค้างชำระ ทุกเดือน (${due.length})</h3>${list(due,'ไม่มียอดค้าง')}</div>
+<div class="card"><div class="row" style="flex-wrap:wrap"><h3 class="grow">รายการทั้งเดือน (${L.length})</h3><button class="btn" id="xp">สร้างแท็บสรุปใน Sheets</button></div>
+<div class="scroll"><table><thead><tr><th>วันที่</th><th>หมวด</th><th>รายละเอียด</th><th class="n">รับ</th><th class="n">จ่าย</th></tr></thead><tbody>${L.map(x=>`<tr><td style="white-space:nowrap">${thD(x.date)}</td><td>${esc(x.cat)}</td><td>${esc(x.desc)}</td><td class="n">${x.type===TIN?baht(x.amount):''}</td><td class="n">${x.type===TOUT?baht(x.amount):''}</td></tr>`).join('')}</tbody></table></div>
+<p class="mut">คงเหลือ = รายรับรวม − รายจ่ายรวม ของรายการที่ลงวันที่ในเดือนนี้ เงินจากการจองนับตามวันที่รับเงิน</p></div>
+${S.sheetUrl&&safeUrl(S.sheetUrl)?`<p style="text-align:center"><a class="btn" href="${esc(S.sheetUrl)}" target="_blank" rel="noopener">เปิด Google Sheet</a></p><p class="mut">แก้รายชื่อห้อง หมวดรายรับรายจ่าย และ PIN ได้ในแท็บ Rooms, Categories, Users ของชีท</p>`:''}`}
+
+/* ---------- sheets (bottom panels) ---------- */
+function openSheet(h){const s=$('#sh');s.innerHTML=h;s.classList.add('on');$('#ov').classList.add('on');s.scrollTop=0}
+function closeSheet(){$('#sh').classList.remove('on');$('#ov').classList.remove('on')}
+$('#ov').onclick=closeSheet;$('#sh').addEventListener('click',ev=>{if(ev.target.closest('[data-x]'))closeSheet()});
+const sel=(n,arr,v)=>`<select name="${n}" id="f-${n}">${arr.map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(x)||'— ไม่ระบุ —'}</option>`).join('')}</select>`;
+const slipIn=()=>`<label for="f-slip">แนบสลิป / ใบเสร็จ (ถ้ามี)</label><input type="file" name="slip" id="f-slip" accept="image/*,application/pdf">`;
+const slipLink=u=>safeUrl(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">ดูสลิป</a>`:'';
+const busyBtn=(b,t)=>{b.disabled=!!t;if(t){b.dataset.t=b.textContent;b.textContent=t}else if(b.dataset.t)b.textContent=b.dataset.t};
+function quote(q,ci,co){const n=ci&&co&&co>ci?dayN(co)-dayN(ci):0;let per=0;
+if(q.mode==='whole'){per=WHOLE.find(w=>w.id===q.whole)?.price||0}else{per=q.rooms.reduce((s,r)=>s+(RM[r]?.price||0),0)+(q.karaoke?KR_PRICE:0)}
+const room=per*n,xb=q.xb.length*num(q.xbPrice)*n,sub=room+xb,disc=q.dOn?Math.round(sub*num(q.dPct))/100:0,total=sub-disc;return{n,per,room,xb,sub,disc,total,dep:Math.round(total*50)/100}}
+function capOf(q){return q.mode==='whole'?(WHOLE.find(w=>w.id===q.whole)?.cap||0):q.rooms.reduce((s,r)=>s+(RM[r]?.cap||0),0)}
+function bookingForm(b,isNew){const n=!b||!!isNew;b=b||{checkIn:today(),checkOut:addDays(today(),1)};
+const q={mode:b.mode||'rooms',rooms:[...(b.rooms||[])],whole:b.whole||'',karaoke:!!b.karaoke,xb:[...(b.xbeds||[])],xbPrice:b.xbPrice??'',dOn:num(b.discPct)>0,dPct:num(b.discPct)||10};let depTouched=false;
+openSheet(`<form id="bf"><div class="row"><h2 class="grow">${n?'จองใหม่':'แก้ไขการจอง'}</h2><button type="button" class="btn" data-x>ปิด</button></div>
+<label for="f-name">ชื่อผู้เข้าพัก *</label><input name="name" id="f-name" required value="${esc(b.name)}" autocomplete="off">
+<div class="g2"><div><label for="f-phone">เบอร์โทร</label><input name="phone" id="f-phone" type="tel" inputmode="tel" value="${esc(b.phone)}"></div><div><label for="f-pax">จำนวนผู้เข้าพัก</label><input name="pax" id="f-pax" inputmode="numeric" value="${esc(b.pax)}"></div></div>
+<div class="g2"><div><label for="f-checkIn">วันเข้า *</label><input name="checkIn" id="f-checkIn" type="date" required value="${esc(b.checkIn)}"></div><div><label for="f-checkOut">วันออก *</label><input name="checkOut" id="f-checkOut" type="date" required value="${esc(b.checkOut)}"></div></div>
+<div id="rp"></div><div id="rq"></div>
+<div class="g2"><div><label for="f-idType">หลักฐานยืนยันตัวตน</label>${sel('idType',['','บัตรประชาชน','พาสปอร์ต'],b.idType||'')}</div><div><label for="f-idno">เลขบัตร/พาสปอร์ต</label><input name="idno" id="f-idno" value="${esc(b.idno)}"></div></div>
+<label for="f-source">ช่องทางการจอง</label><input name="source" id="f-source" list="srcs" value="${esc(b.source)}" placeholder="เช่น โทร, LINE, Facebook, Walk-in"><datalist id="srcs"><option>โทรศัพท์</option><option>LINE</option><option>Facebook</option><option>Walk-in</option><option>Booking.com</option><option>Agoda</option></datalist>
+${n?'':`<label for="f-status">สถานะ</label>${sel('status',[BK,IN,OUT,CX],b.status)}`}
+<label for="f-note">หมายเหตุ</label><textarea name="note" id="f-note">${esc(b.note)}</textarea>
+${n?`<h3 style="margin-top:16px">รับมัดจำ (กรอกเมื่อได้รับเงินแล้วเท่านั้น)</h3><div class="g2"><div><label for="f-dep">จำนวนเงิน</label><input name="dep" id="f-dep" inputmode="decimal"></div><div style="grid-column:1/-1"><button type="button" class="btn" id="fdep" style="width:100%;margin-top:8px"></button></div><div><label for="f-depDate">วันที่รับ</label><input name="depDate" id="f-depDate" type="date" value="${today()}"></div></div><label for="f-method">ช่องทาง</label>${sel('method',METH,METH[0])}${slipIn()}`:''}
+<button class="btn p" style="width:100%;margin-top:16px" id="sv">บันทึก</button></form>`);
+const f=$('#bf'),rp=$('#rp');
+const drawQ=()=>{const ci=f.checkIn.value,co=f.checkOut.value,Q=quote(q,ci,co),cap=capOf(q)+q.xb.length,pax=num(f.pax.value);$('#rq').innerHTML=`<div class="card" style="background:var(--soft);margin-top:12px"><table><tbody>
+<tr><td>ค่าห้อง ${baht(Q.per)} × ${Q.n} คืน</td><td class="n">${baht(Q.room)}</td></tr>
+${q.xb.length?`<tr><td>เตียงเสริม ${q.xb.length} เตียง × ${Q.n} คืน</td><td class="n">${q.xbPrice===''?'ยังไม่ใส่ราคา':baht(Q.xb)}</td></tr>`:''}
+${Q.disc?`<tr><td>ส่วนลด ${baht(num(q.dPct))}%</td><td class="n">−${baht(Q.disc)}</td></tr>`:''}
+<tr><th>ยอดรวม</th><td class="n"><b>${baht(Q.total)}</b></td></tr><tr><th>มัดจำ 50%</th><td class="n"><b>${baht(Q.dep)}</b></td></tr></tbody></table>
+${cap&&pax>cap?`<div class="warnbox">จำนวนผู้เข้าพัก ${pax} คน เกินที่ห้องรับได้ ${cap} คน</div>`:''}</div>`;if(f.dep){f.dep.placeholder=Q.dep?'50% = '+baht(Q.dep):'';const fb=$('#fdep');if(fb){fb.textContent='รับครบ 50% ('+baht(Q.dep)+')';fb.onclick=()=>{f.dep.value=Q.dep}}}};
+const draw=()=>{const ci=f.checkIn.value,co=f.checkOut.value,busy=u=>clash([u],ci,co,b.id),bz=u=>busy(u).length>0;
+q.rooms=q.rooms.filter(r=>!bz(r));if(q.karaoke&&bz('KR'))q.karaoke=false;if(q.whole&&WHOLE.find(w=>w.id===q.whole).units.some(bz))q.whole='';
+const sel_=q.mode==='whole'?(WHOLE.find(w=>w.id===q.whole)?.units||[]):q.rooms;const xbOk=sel_.filter(r=>XBED.includes(r));q.xb=q.xb.filter(r=>xbOk.includes(r));
+const Q=quote(q,ci,co),cap=capOf(q)+q.xb.length,pax=num(f.pax.value);
+rp.innerHTML=`<h3 style="margin-top:16px">ห้องพัก <span class="mut">(ทุกห้องรวมอาหารเช้า)</span></h3>
+<div class="seg" style="margin:8px 0"><button type="button" class="btn ${q.mode==='rooms'?'on':''}" data-m="rooms">เลือกเป็นห้อง</button><button type="button" class="btn ${q.mode==='whole'?'on':''}" data-m="whole">เหมาทั้งหลัง</button></div>
+${q.mode==='rooms'?HOUSES.map(h=>`<p class="mut" style="margin:10px 0 4px">${esc(h)}</p><div class="rg">${ROOMS.filter(r=>r.house===h).map(r=>{const x=busy(r.id);return `<button type="button" class="rc ${q.rooms.includes(r.id)?'on':''}" data-r="${r.id}" ${x.length?'disabled':''}><b>${r.id}</b> <span class="amt">${baht(r.price)}</span><br><small>${esc(r.desc)}${r.cap?' · '+r.cap+' คน':''}</small>${x.length?'<br><small class="busy">ไม่ว่าง: '+esc(x[0].name)+'</small>':''}</button>`}).join('')}${h==='บ้านริมน้ำ'?(()=>{const x=busy('KR');return `<button type="button" class="rc ${q.karaoke?'on':''}" data-k ${x.length?'disabled':''}><b>คาราโอเกะ</b> <span class="amt">${baht(KR_PRICE)}</span><br><small>ห้องคาราโอเกะ ไม่รวมครัว</small>${x.length?'<br><small class="busy">ไม่ว่าง: '+esc(x[0].name)+'</small>':''}</button>`})():''}</div>`).join('')
+:WHOLE.map(w=>{const x=w.units.map(busy).flat();return `<button type="button" class="rc wide ${q.whole===w.id?'on':''}" data-w="${w.id}" ${x.length?'disabled':''}><b>${esc(w.name)}</b> <span class="amt">${baht(w.price)}</span><br><small>${w.cap} คน${w.note?' · '+esc(w.note):''}</small>${x.length?'<br><small class="busy">ไม่ว่าง: มีการจองซ้อน</small>':''}</button>`}).join('')+'<p class="mut">G13 บ้านวิวแม่น้ำขายเหมาอยู่แล้ว เลือกได้ในแบบ "เลือกเป็นห้อง"</p>'}
+${xbOk.length?`<h3 style="margin-top:14px">เตียงเสริม</h3><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${xbOk.map(r=>`<label class="ck"><input type="checkbox" data-xb="${r}" ${q.xb.includes(r)?'checked':''}> ${r}${r==='G7'?' (แคบ)':''}</label>`).join('')}</div>
+<label for="xbp">ราคาเตียงเสริม ต่อเตียง ต่อคืน</label><input id="xbp" inputmode="decimal" value="${esc(q.xbPrice)}" placeholder="ยังไม่กำหนดราคา กรอกเอง">`:''}
+<label class="ck" style="margin-top:14px"><input type="checkbox" id="dOn" ${q.dOn?'checked':''}> ให้ส่วนลด</label>${q.dOn?`<div class="row"><input id="dPct" inputmode="decimal" value="${esc(q.dPct)}" style="width:90px"><span>%</span></div>`:''}
+`;
+drawQ();
+rp.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{q.mode=x.dataset.m;draw()});
+rp.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{const r=x.dataset.r;q.rooms=q.rooms.includes(r)?q.rooms.filter(y=>y!==r):[...q.rooms,r];draw()});
+rp.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{q.karaoke=!q.karaoke;draw()});
+rp.querySelectorAll('[data-w]').forEach(x=>x.onclick=()=>{q.whole=q.whole===x.dataset.w?'':x.dataset.w;draw()});
+rp.querySelectorAll('[data-xb]').forEach(x=>x.onchange=()=>{const r=x.dataset.xb;q.xb=x.checked?[...q.xb,r]:q.xb.filter(y=>y!==r);draw()});
+const xbp=$('#xbp');if(xbp)xbp.oninput=()=>{q.xbPrice=xbp.value.trim();drawQ()};
+$('#dOn').onchange=e=>{q.dOn=e.target.checked;draw()};const dp=$('#dPct');if(dp)dp.oninput=()=>{q.dPct=dp.value;drawQ()};};
+['checkIn','checkOut'].forEach(k=>f[k].addEventListener('change',draw));f.pax.addEventListener('input',drawQ);if(f.dep)f.dep.addEventListener('input',()=>{depTouched=true});draw();
+f.onsubmit=async ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(f));if(d.checkOut<=d.checkIn){toast('วันออกต้องหลังวันเข้า');return}
+const us=unitsOf(q);if(!us.length){toast('เลือกห้องก่อน');return}if(clash(us,d.checkIn,d.checkOut,b.id).length){toast('มีห้องที่ไม่ว่างในช่วงวันนี้');return}
+const Q=quote(q,d.checkIn,d.checkOut),sv=$('#sv');busyBtn(sv,'กำลังบันทึก…');
+try{const rec={name:d.name.trim(),phone:d.phone.trim(),pax:d.pax.trim(),idType:d.idType,idno:d.idno.trim(),checkIn:d.checkIn,checkOut:d.checkOut,mode:q.mode,rooms:q.mode==='rooms'?q.rooms:[],whole:q.mode==='whole'?q.whole:'',karaoke:q.mode==='rooms'&&q.karaoke,xbeds:q.xb,xbPrice:q.xbPrice,discPct:q.dOn?num(q.dPct):0,roomCharge:Q.room,xbCharge:Q.xb,discount:Q.disc,total:Q.total,depositDue:Q.dep,source:(d.source||'').trim(),note:d.note.trim()};
+rec.room=roomsLabel(rec);if(!n)rec.status=d.status;const p={id:n?'':b.id,b:rec};if(n&&num(d.dep)>0)p.dep={amount:num(d.dep),date:d.depDate||today(),method:d.method,slip:await prepSlip(f.slip?.files?.[0])};
+await api('saveBooking',p);toast(n?'บันทึกการจองแล้ว':'แก้ไขแล้ว');closeSheet()}catch(e){toast(errMsg(e));busyBtn(sv)}}}
+function bookingDetail(id){const b=S.bookings.find(x=>x.id===id);if(!b){closeSheet();return}const p=paid(b),t=num(b.total),dd=num(b.depositDue);
+const next=b.status===BK?[IN,'เช็คอิน']:b.status===IN?[OUT,'เช็คเอาท์']:null,pays=b.payments||[];
+openSheet(`<div class="row"><span class="rm" style="font-size:18px">${esc(rmShort(b))}</span><h2 class="grow">${esc(b.name)}</h2><button class="btn" data-x>ปิด</button></div>
+<p style="margin:10px 0"><span class="tag ${STC[b.status]||''}">${esc(b.status)}</span> ${thD(b.checkIn)} → ${thD(b.checkOut)} · ${nights(b)} คืน${b.pax?' · '+esc(b.pax)+' คน':''}<br><b>${esc(roomsLabel(b))}</b>${(b.xbeds||[]).length?' · เตียงเสริม '+esc(b.xbeds.join(', ')):''}</p>
+${b.status===CX?'<div class="warnbox">กติกาคืนมัดจำเมื่อยกเลิก: รอเจ้าของยืนยัน ตอนนี้ให้บันทึกการคืนเงินเองที่ "คืนเงินลูกค้า"</div>':''}
+<table><tbody>${[['เบอร์โทร',b.phone],[b.idType||'บัตร/พาสปอร์ต',b.idno],['ช่องทางจอง',b.source],['หมายเหตุ',b.note],['ผู้บันทึก',b.createdBy]].filter(r=>r[1]).map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}
+<tr><th>ค่าห้อง</th><td class="n">${baht(num(b.roomCharge))}</td></tr>${num(b.xbCharge)?`<tr><th>เตียงเสริม</th><td class="n">${baht(num(b.xbCharge))}</td></tr>`:''}${num(b.discount)?`<tr><th>ส่วนลด ${baht(num(b.discPct))}%</th><td class="n">−${baht(num(b.discount))}</td></tr>`:''}
+<tr><th>ยอดรวม</th><td class="n"><b>${baht(t)}</b></td></tr><tr><th>มัดจำ 50%</th><td class="n">${baht(dd)} ${p>=dd?'<span class="tag ok">ครบ</span>':'<span class="tag warn">ยังไม่ครบ</span>'}</td></tr>
+<tr><th>รับแล้ว</th><td class="n">${baht(p)}</td></tr><tr><th>คงค้าง</th><td class="n"><b>${baht(t-p)}</b></td></tr></tbody></table>
+<div class="row" style="margin:14px 0;flex-wrap:wrap">${next?`<button class="btn p grow" data-st="${esc(next[0])}">${next[1]}</button>`:''}<button class="btn grow" id="eb">แก้ไข</button>${b.status===BK?`<button class="btn d grow" data-st="${CX}">ยกเลิก</button>`:''}</div>
+<h3>การชำระเงิน</h3>${pays.length?pays.map(x=>`<div class="it" style="cursor:default"><span class="grow"><b>${esc(x.kind)}</b><br><span class="mut">${thD(x.date)} · ${esc(x.method)} · ${esc(x.by)}</span> ${slipLink(x.slipUrl)}</span><span class="amt ${x.kind===REF?'out':'in'}">${x.kind===REF?'−':'+'}${baht(num(x.amount))}</span>${isAdmin()?`<button class="btn d" style="min-height:36px;padding:2px 8px" data-dp="${esc(x.id)}">ลบ</button>`:''}</div>`).join(''):'<div class="empty">ยังไม่มีการชำระ</div>'}
+<form id="pf" class="card" style="margin-top:10px;background:var(--soft)"><h3>เพิ่มการชำระ</h3><div class="seg" style="margin-top:8px">${[DEP,PAY,REF].map(k=>`<button type="button" class="btn ${k===(p>=dd&&dd>0?PAY:DEP)?'on':''}" data-pk="${esc(k)}">${esc(k)}</button>`).join('')}</div><input type="hidden" name="kind" value="${p>=dd&&dd>0?PAY:DEP}">
+<div class="g2"><div><label for="f-amount">จำนวนเงิน *</label><input name="amount" id="f-amount" inputmode="decimal" required value="${p<dd?esc(dd-p):t>p?esc(t-p):''}"></div><div><label for="f-date">วันที่</label><input name="date" id="f-date" type="date" value="${today()}"></div></div>
+<label for="f-method">ช่องทาง</label>${sel('method',METH,METH[0])}${slipIn()}<button class="btn p" style="width:100%;margin-top:12px" id="ps">บันทึกการชำระ</button></form>
+${isAdmin()?'<button class="btn d" id="db" style="width:100%;margin-top:6px">ลบการจองนี้</button>':''}`);
+const sh=$('#sh');sh.querySelectorAll('[data-pk]').forEach(x=>x.onclick=()=>{sh.querySelectorAll('[data-pk]').forEach(y=>y.classList.toggle('on',y===x));$('#pf').kind.value=x.dataset.pk});
+$('#eb').onclick=()=>bookingForm(b);
+sh.querySelectorAll('[data-st]').forEach(x=>x.onclick=async()=>{if(x.dataset.st===CX&&x.dataset.ok!=='1'){x.dataset.ok='1';x.textContent='แตะอีกครั้งเพื่อยืนยัน';return}busyBtn(x,'กำลังบันทึก…');try{await api('setStatus',{id:b.id,status:x.dataset.st});toast('อัปเดตสถานะแล้ว');x.dataset.st===CX?bookingDetail(b.id):closeSheet()}catch(e){toast(errMsg(e));busyBtn(x)}});
+sh.querySelectorAll('[data-dp]').forEach(x=>x.onclick=async()=>{if(x.dataset.ok!=='1'){x.dataset.ok='1';x.textContent='ยืนยัน';return}try{await api('delPayment',{id:x.dataset.dp});bookingDetail(b.id)}catch(e){toast(errMsg(e))}});
+const dbn=$('#db');if(dbn)dbn.onclick=async()=>{if(dbn.dataset.ok!=='1'){dbn.dataset.ok='1';dbn.textContent='แตะอีกครั้งเพื่อยืนยันการลบ';return}try{await api('delBooking',{id:b.id});toast('ลบแล้ว');closeSheet()}catch(e){toast(errMsg(e))}};
+$('#pf').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,d=Object.fromEntries(new FormData(f));if(!(num(d.amount)>0)){toast('ใส่จำนวนเงิน');return}const s=$('#ps');busyBtn(s,'กำลังบันทึก…');
+try{await api('addPayment',{bookingId:b.id,kind:d.kind,amount:num(d.amount),date:d.date||today(),method:d.method,slip:await prepSlip(f.slip?.files?.[0])});toast('บันทึกการชำระแล้ว');bookingDetail(b.id)}catch(e){toast(errMsg(e));busyBtn(s)}}}
+function entryForm(type,e){const n=!e;e=e||{type,date:today(),method:METH[0]};const own=n||isAdmin()||e.by===S.me.name;const cats=e.type===TIN?S.incomeCats:S.expenseCats;
+openSheet(`<form id="ef"><div class="row"><h2 class="grow">${n?'เพิ่ม':'แก้ไข'}${esc(e.type)}</h2><button type="button" class="btn" data-x>ปิด</button></div>
+<div class="g2"><div><label for="f-date">วันที่</label><input type="date" name="date" id="f-date" value="${esc(e.date)}" required></div><div><label for="f-amount">จำนวนเงิน (บาท) *</label><input name="amount" id="f-amount" inputmode="decimal" required value="${esc(e.amount)}"></div></div>
+<label for="f-cat">หมวด</label>${sel('cat',!e.cat||cats.includes(e.cat)?cats:[e.cat,...cats],e.cat)}
+<label for="f-method">ช่องทาง</label>${sel('method',METH,e.method)}
+<label for="f-note">รายละเอียด</label><input name="note" id="f-note" value="${esc(e.note)}">
+${e.slipUrl?`<p>${slipLink(e.slipUrl)}</p>`:''}${own?slipIn():''}
+${own?`<button class="btn p" style="width:100%;margin-top:14px" id="es">บันทึก</button>${n?'':'<button type="button" class="btn d" id="ed" style="width:100%;margin-top:8px">ลบรายการนี้</button>'}`:''}</form>`);
+const f=$('#ef');f.onsubmit=async ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(f));if(!(num(d.amount)>0)){toast('ใส่จำนวนเงิน');return}const s=$('#es');busyBtn(s,'กำลังบันทึก…');
+try{await api('saveEntry',{id:n?'':e.id,e:{type:e.type,date:d.date,amount:num(d.amount),cat:d.cat,method:d.method,note:d.note.trim()},slip:await prepSlip(f.slip?.files?.[0])});toast('บันทึกแล้ว');closeSheet()}catch(er){toast(errMsg(er));busyBtn(s)}};
+const del=$('#ed');if(del)del.onclick=async()=>{if(del.dataset.ok!=='1'){del.dataset.ok='1';del.textContent='แตะอีกครั้งเพื่อยืนยันการลบ';return}try{await api('delEntry',{id:e.id});toast('ลบแล้ว');closeSheet()}catch(er){toast(errMsg(er))}}}
+function bindRows(root){root.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>bookingDetail(x.dataset.b));root.querySelectorAll('[data-e]').forEach(x=>x.onclick=()=>{const e=S.entries.find(q=>q.id===x.dataset.e);if(e)entryForm(e.type,e)})}
+function bindView(){const m=$('#main');bindRows(m);
+m.querySelectorAll('#nb').forEach(x=>x.onclick=()=>bookingForm(S.tab==='cal'?{checkIn:S.cd,checkOut:addDays(S.cd,1)}:undefined,true));
+m.querySelectorAll('[data-cd]').forEach(x=>x.onclick=()=>{S.cd=x.dataset.cd;render()});
+m.querySelectorAll('[data-mv]').forEach(x=>x.onclick=()=>{const [y,mo]=S.cm.split('-').map(Number),t=new Date(Date.UTC(y,mo-1+ +x.dataset.mv,1));S.cm=t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1);S.cd='';render()});m.querySelectorAll('[data-ne]').forEach(x=>x.onclick=()=>entryForm(x.dataset.ne));
+const bq=$('#bq');if(bq){bq.oninput=()=>{S.bq=bq.value;fillBL()};fillBL()}
+m.querySelectorAll('[data-bf]').forEach(x=>x.onclick=()=>{S.bf=x.dataset.bf;m.querySelectorAll('[data-bf]').forEach(y=>y.classList.toggle('on',y===x));fillBL()});
+const mm=$('#mm');if(mm)mm.onchange=()=>{if(mm.value){S.mm=mm.value;render()}};const sm=$('#sm');if(sm)sm.onchange=()=>{if(sm.value){S.sm=sm.value;render()}};
+const rf=$('#rf');if(rf)rf.onclick=()=>api('state').then(()=>toast('อัปเดตแล้ว'),e=>toast(errMsg(e)));
+const lo=$('#lo');if(lo)lo.onclick=logout;
+const xp=$('#xp');if(xp)xp.onclick=async()=>{busyBtn(xp,'กำลังสร้าง…');try{const L=monthData(S.sm);await api('exportMonth',{month:S.sm,rows:L.map(x=>[x.date,x.type,x.cat,x.desc,x.method,x.type===TIN?x.amount:'',x.type===TOUT?x.amount:'',x.by])});toast('สร้างแท็บ สรุป '+S.sm+' แล้ว')}catch(e){toast(errMsg(e))}busyBtn(xp)}}
+function logout(){CRED=null;S.me=null;pick='';try{localStorage.removeItem('gh_cred')}catch(e){}location.hash='';render()}
+$('#role').onclick=()=>{if(S.me&&S.tab!=='home')location.hash='home'};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.me&&!$('#sh').classList.contains('on'))api('state').catch(()=>{})});
+$('#demo').hidden=LIVE;
+(async()=>{try{S.users=LIVE?await gs('userList'):await DEMO.users()}catch(e){toast(errMsg(e))}
+try{const c=JSON.parse(localStorage.getItem('gh_cred')||'null');if(c&&c.name){CRED=c;await api('state');route();return}}catch(e){CRED=null}render()})();
+}
+</script>
+</body>
+</html>
