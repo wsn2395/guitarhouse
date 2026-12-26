@@ -122,7 +122,7 @@ const ROOMS=[['G1','บ้านกีตาร์','ห้องสีฟ้า
 const RM=Object.fromEntries(ROOMS.map(r=>[r.id,r]));
 const HOUSES=[...new Set(ROOMS.map(r=>r.house))];
 const KR_PRICE=2000;
-const WHOLE=[{id:'gh',name:'เหมาบ้านกีตาร์ (G1–G6)',units:['G1','G2','G3','G4','G5','G6'],cap:14,price:5940,note:''},{id:'th',name:'เหมาเรือนไทย (G7–G8)',units:['G7','G8'],cap:4,price:1500,note:''},{id:'rv',name:'เหมาบ้านริมน้ำ (G9–G12)',units:['G9','G10','G11','G12','KR'],cap:11,price:6500,note:'รวมห้องคาราโอเกะและครัว'}];
+const WHOLE=[{id:'gh',name:'เหมาบ้านกีตาร์ (G1–G6)',units:['G1','G2','G3','G4','G5','G6'],cap:14,price:5940,note:''},{id:'th',name:'เหมาเรือนไทย (G7–G8)',house:'เรือนไทย',units:['G7','G8'],cap:4,price:1500,note:''},{id:'rv',name:'เหมาบ้านริมน้ำ (G9–G12)',house:'บ้านริมน้ำ',units:['G9','G10','G11','G12','KR'],cap:11,price:6500,note:'รวมห้องคาราโอเกะและครัว'}];
 const XBED=['G1','G2','G3','G4','G5','G6','G7','G8'];
 const unitsOf=b=>b.mode==='whole'?(WHOLE.find(w=>w.id===b.whole)?.units||[]):[...(b.rooms||[]),...(b.karaoke?['KR']:[])];
 const roomIds=b=>unitsOf(b).filter(u=>u!=='KR');
@@ -312,7 +312,7 @@ if(q.mode==='whole'){per=WHOLE.find(w=>w.id===q.whole)?.price||0}else{per=q.room
 const room=per*n,xb=q.xb.length*num(q.xbPrice)*n,sub=room+xb,disc=q.dOn?Math.round(sub*num(q.dPct))/100:0,total=sub-disc;return{n,per,room,xb,sub,disc,total,dep:Math.round(total*50)/100}}
 function capOf(q){return q.mode==='whole'?(WHOLE.find(w=>w.id===q.whole)?.cap||0):q.rooms.reduce((s,r)=>s+(RM[r]?.cap||0),0)}
 function bookingForm(b,isNew){const n=!b||!!isNew;b=b||{checkIn:today(),checkOut:addDays(today(),1)};
-const q={mode:b.mode||'rooms',rooms:[...(b.rooms||[])],whole:b.whole||'',karaoke:!!b.karaoke,xb:[...(b.xbeds||[])],xbPrice:b.xbPrice??'',dOn:num(b.discPct)>0,dPct:num(b.discPct)||10};let depTouched=false;
+const q={view:b.mode||'rooms',mode:b.mode||'rooms',rooms:[...(b.rooms||[])],whole:b.whole||'',karaoke:!!b.karaoke,xb:[...(b.xbeds||[])],xbPrice:b.xbPrice??'',dOn:num(b.discPct)>0,dPct:num(b.discPct)||10};let depTouched=false;
 openSheet(`<form id="bf"><div class="row"><h2 class="grow">${n?'จองใหม่':'แก้ไขการจอง'}</h2><button type="button" class="btn" data-x>ปิด</button></div>
 <label for="f-name">ชื่อผู้เข้าพัก *</label><input name="name" id="f-name" required value="${esc(b.name)}" autocomplete="off">
 <div class="g2"><div><label for="f-phone">เบอร์โทร</label><input name="phone" id="f-phone" type="tel" inputmode="tel" value="${esc(b.phone)}"></div><div><label for="f-pax">จำนวนผู้เข้าพัก</label><input name="pax" id="f-pax" inputmode="numeric" value="${esc(b.pax)}"></div></div>
@@ -335,19 +335,22 @@ const draw=()=>{const ci=f.checkIn.value,co=f.checkOut.value,busy=u=>clash([u],c
 q.rooms=q.rooms.filter(r=>!bz(r));if(q.karaoke&&bz('KR'))q.karaoke=false;if(q.whole&&WHOLE.find(w=>w.id===q.whole).units.some(bz))q.whole='';
 const sel_=q.mode==='whole'?(WHOLE.find(w=>w.id===q.whole)?.units||[]):q.rooms;const xbOk=sel_.filter(r=>XBED.includes(r));q.xb=q.xb.filter(r=>xbOk.includes(r));
 const Q=quote(q,ci,co),cap=capOf(q)+q.xb.length,pax=num(f.pax.value);
+const wBtn=w=>{const x=w.units.map(busy).flat();return `<button type="button" class="rc wide ${q.mode==='whole'&&q.whole===w.id?'on':''}" data-w="${w.id}" ${x.length?'disabled':''}><b>${esc(w.name)}</b> <span class="amt">${baht(w.price)}</span> <small>ต่อคืน</small><br><small>${w.cap} คน${w.note?' · '+esc(w.note):''}</small>${x.length?'<br><small class="busy">ไม่ว่าง: '+esc([...new Set(x.map(k=>k.name))].join(', '))+'</small>':''}</button>`};
 rp.innerHTML=`<h3 style="margin-top:16px">ห้องพัก <span class="mut">(ทุกห้องรวมอาหารเช้า)</span></h3>
-<div class="seg" style="margin:8px 0"><button type="button" class="btn ${q.mode==='rooms'?'on':''}" data-m="rooms">เลือกเป็นห้อง</button><button type="button" class="btn ${q.mode==='whole'?'on':''}" data-m="whole">เหมาทั้งหลัง</button></div>
-${q.mode==='rooms'?HOUSES.map(h=>`<p class="mut" style="margin:10px 0 4px">${esc(h)}</p><div class="rg">${ROOMS.filter(r=>r.house===h).map(r=>{const x=busy(r.id);return `<button type="button" class="rc ${q.rooms.includes(r.id)?'on':''}" data-r="${r.id}" ${x.length?'disabled':''}><b>${r.id}</b> <span class="amt">${baht(r.price)}</span><br><small>${esc(r.desc)}${r.cap?' · '+r.cap+' คน':''}</small>${x.length?'<br><small class="busy">ไม่ว่าง: '+esc(x[0].name)+'</small>':''}</button>`}).join('')}${h==='บ้านริมน้ำ'?(()=>{const x=busy('KR');return `<button type="button" class="rc ${q.karaoke?'on':''}" data-k ${x.length?'disabled':''}><b>คาราโอเกะ</b> <span class="amt">${baht(KR_PRICE)}</span><br><small>ห้องคาราโอเกะ ไม่รวมครัว</small>${x.length?'<br><small class="busy">ไม่ว่าง: '+esc(x[0].name)+'</small>':''}</button>`})():''}</div>`).join('')
-:WHOLE.map(w=>{const x=w.units.map(busy).flat();return `<button type="button" class="rc wide ${q.whole===w.id?'on':''}" data-w="${w.id}" ${x.length?'disabled':''}><b>${esc(w.name)}</b> <span class="amt">${baht(w.price)}</span><br><small>${w.cap} คน${w.note?' · '+esc(w.note):''}</small>${x.length?'<br><small class="busy">ไม่ว่าง: มีการจองซ้อน</small>':''}</button>`}).join('')+'<p class="mut">G13 บ้านวิวแม่น้ำขายเหมาอยู่แล้ว เลือกได้ในแบบ "เลือกเป็นห้อง"</p>'}
+<div class="seg" style="margin:8px 0"><button type="button" class="btn ${q.view==='rooms'?'on':''}" data-m="rooms">เลือกเป็นห้อง</button><button type="button" class="btn ${q.view==='whole'?'on':''}" data-m="whole">เหมาทั้งหลัง</button></div>
+${q.view==='rooms'?HOUSES.map(h=>`<p class="mut" style="margin:10px 0 4px">${esc(h)}</p>${WHOLE.filter(w=>w.house===h).map(wBtn).join('')}<div class="rg">${ROOMS.filter(r=>r.house===h).map(r=>{const x=busy(r.id);return `<button type="button" class="rc ${q.rooms.includes(r.id)?'on':''}" data-r="${r.id}" ${x.length?'disabled':''}><b>${r.id}</b> <span class="amt">${baht(r.price)}</span><br><small>${esc(r.desc)}${r.cap?' · '+r.cap+' คน':''}</small>${x.length?'<br><small class="busy">ไม่ว่าง: '+esc(x[0].name)+'</small>':''}</button>`}).join('')}${h==='บ้านริมน้ำ'?(()=>{const x=busy('KR');return `<button type="button" class="rc ${q.karaoke?'on':''}" data-k ${x.length?'disabled':''}><b>คาราโอเกะ</b> <span class="amt">${baht(KR_PRICE)}</span><br><small>ห้องคาราโอเกะ ไม่รวมครัว</small>${x.length?'<br><small class="busy">ไม่ว่าง: '+esc(x[0].name)+'</small>':''}</button>`})():''}</div>`).join('')
+:WHOLE.map(wBtn).join('')+'<p class="mut">G13 บ้านวิวแม่น้ำขายเหมาอยู่แล้ว เลือกได้ในแบบ "เลือกเป็นห้อง"</p>'}
 ${xbOk.length?`<h3 style="margin-top:14px">เตียงเสริม</h3><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${xbOk.map(r=>`<label class="ck"><input type="checkbox" data-xb="${r}" ${q.xb.includes(r)?'checked':''}> ${r}${r==='G7'?' (แคบ)':''}</label>`).join('')}</div>
 <label for="xbp">ราคาเตียงเสริม ต่อเตียง ต่อคืน</label><input id="xbp" inputmode="decimal" value="${esc(q.xbPrice)}" placeholder="ยังไม่กำหนดราคา กรอกเอง">`:''}
 <label class="ck" style="margin-top:14px"><input type="checkbox" id="dOn" ${q.dOn?'checked':''}> ให้ส่วนลด</label>${q.dOn?`<div class="row"><input id="dPct" inputmode="decimal" value="${esc(q.dPct)}" style="width:90px"><span>%</span></div>`:''}
 `;
 drawQ();
-rp.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{q.mode=x.dataset.m;draw()});
-rp.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{const r=x.dataset.r;q.rooms=q.rooms.includes(r)?q.rooms.filter(y=>y!==r):[...q.rooms,r];draw()});
-rp.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{q.karaoke=!q.karaoke;draw()});
-rp.querySelectorAll('[data-w]').forEach(x=>x.onclick=()=>{q.whole=q.whole===x.dataset.w?'':x.dataset.w;draw()});
+rp.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{q.view=x.dataset.m;q.mode=q.view==='rooms'&&WHOLE.find(w=>w.id===q.whole)?.house?'whole':q.view;draw()});
+rp.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{const r=x.dataset.r;q.mode='rooms';q.whole='';q.rooms=q.rooms.includes(r)?q.rooms.filter(y=>y!==r):[...q.rooms,r];draw()});
+rp.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{q.mode='rooms';q.whole='';q.karaoke=!q.karaoke;draw()});
+rp.querySelectorAll('[data-w]').forEach(x=>x.onclick=()=>{const w=WHOLE.find(k=>k.id===x.dataset.w),off=q.mode==='whole'&&q.whole===w.id;
+if(!off&&unitsOf({mode:'rooms',rooms:q.rooms,karaoke:q.karaoke}).some(u=>!w.units.includes(u)))toast('เปลี่ยนเป็นเหมาหลังแล้ว ห้องอื่นที่เลือกไว้ถูกเอาออก ถ้าต้องการด้วยให้จองแยกอีกรายการ');
+q.mode=off?q.view:'whole';q.whole=off?'':w.id;q.rooms=[];q.karaoke=false;draw()});
 rp.querySelectorAll('[data-xb]').forEach(x=>x.onchange=()=>{const r=x.dataset.xb;q.xb=x.checked?[...q.xb,r]:q.xb.filter(y=>y!==r);draw()});
 const xbp=$('#xbp');if(xbp)xbp.oninput=()=>{q.xbPrice=xbp.value.trim();drawQ()};
 $('#dOn').onchange=e=>{q.dOn=e.target.checked;draw()};const dp=$('#dPct');if(dp)dp.oninput=()=>{q.dPct=dp.value;drawQ()};};
