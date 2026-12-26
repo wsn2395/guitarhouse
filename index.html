@@ -96,6 +96,7 @@ a{color:var(--pri)}
 <main id="main"><div class="card">กำลังโหลด…</div></main>
 <nav id="nav"></nav>
 <div id="ov"></div><div id="sh" role="dialog" aria-modal="true"></div><div id="toast" role="status"></div>
+<script src="parse.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -242,6 +243,7 @@ const busy=u=>clash([u],d,addDays(d,1),'').length>0,free=ROOMS.filter(r=>!busy(r
 const board=HOUSES.map(h=>`<div style="margin-top:8px"><span class="mut">${esc(h)}</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:3px">${ROOMS.filter(r=>r.house===h).map(r=>`<span class="tag ${busy(r.id)?'cx':'ok'}" style="font-size:14px">${r.id}</span>`).join('')}${h==='บ้านริมน้ำ'?`<span class="tag ${busy('KR')?'cx':'ok'}" style="font-size:14px">คาราโอเกะ</span>`:''}</div></div>`).join('');
 return `<p class="mut" style="margin:0 0 10px">วันนี้ ${thD(d)} · สวัสดีคุณ${esc(S.me.name)}</p>
 <div class="big"><button class="btn p" id="nb">+ จองใหม่</button><button class="btn" data-ne="${TOUT}">+ รายจ่าย</button></div>
+<button class="btn" id="lnb" style="width:100%;min-height:54px;margin-bottom:14px">วางข้อความจาก LINE</button>
 ${alerts()}
 <div class="card"><h3>ห้องว่างคืนนี้ ${free.length}/${ROOMS.length} ห้อง</h3>${board}<p class="mut" style="margin:8px 0 0">สีเขียว = ว่าง · สีแดง = มีแขก</p></div>
 <div class="card"><h3>เช็คอินวันนี้ (${ci.length})</h3>${list(ci,'ไม่มีแขกเข้าวันนี้')}</div>
@@ -252,6 +254,7 @@ ${late.length?`<div class="card"><h3>เลยวันเข้าพักแ�
 <div class="card"><h3>มัดจำยังไม่ครบ 50% (${nodep.length})</h3>${list(nodep,'รับมัดจำครบทุกการจองแล้ว')}</div>
 <p class="mut" style="text-align:center"><button class="btn" id="rf">รีเฟรชข้อมูล</button> <button class="btn" id="lo">ออกจากระบบ</button></p>`}
 function vBookings(){return `<div class="row" style="margin-bottom:10px"><h2 class="grow">การจอง</h2><button class="btn p" id="nb">+ จองใหม่</button></div>
+<button class="btn" id="lnb" style="width:100%;min-height:54px;margin-bottom:14px">วางข้อความจาก LINE</button>
 <input id="bq" type="search" placeholder="ค้นหาชื่อ เบอร์โทร หรือห้อง" value="${esc(S.bq)}" aria-label="ค้นหา">
 <div class="chips" style="margin:10px 0">${[['all','ทั้งหมด'],[BK,BK],[IN,IN],[OUT,OUT],[CX,CX]].map(([k,l])=>`<button class="btn ${S.bf===k?'on':''}" data-bf="${esc(k)}">${esc(l)}</button>`).join('')}</div><div class="card" id="bl"></div>`}
 function fillBL(){const q=S.bq.trim().toLowerCase();const a=S.bookings.filter(b=>(S.bf==='all'||b.status===S.bf)&&(!q||[b.name,b.phone,roomsLabel(b)].some(x=>String(x||'').toLowerCase().includes(q)))).sort((x,y)=>String(y.checkIn||'').localeCompare(String(x.checkIn||'')));const el=$('#bl');if(el){el.innerHTML=list(a,'ไม่พบการจอง');bindRows(el)}}
@@ -294,9 +297,56 @@ function quote(q,ci,co){const n=ci&&co&&co>ci?dayN(co)-dayN(ci):0;let per=0;
 if(q.mode==='whole'){per=WHOLE.find(w=>w.id===q.whole)?.price||0}else{per=q.rooms.reduce((s,r)=>s+(RM[r]?.price||0),0)+(q.karaoke?KR_PRICE:0)}
 const room=per*n,xb=q.xb.length*num(q.xbPrice)*n,sub=room+xb,disc=q.dOn?Math.round(sub*num(q.dPct))/100:0,total=sub-disc;return{n,per,room,xb,sub,disc,total,dep:Math.round(total*50)/100}}
 function capOf(q){return q.mode==='whole'?(WHOLE.find(w=>w.id===q.whole)?.cap||0):q.rooms.reduce((s,r)=>s+(RM[r]?.cap||0),0)}
-function bookingForm(b,isNew){const n=!b||!!isNew;b=b||{checkIn:today(),checkOut:addDays(today(),1)};
+/* ---------- วางข้อความจาก LINE (ตัวอ่านอยู่ใน parse.js ทำงานในเครื่อง ไม่ส่งข้อความออกไปไหน) ---------- */
+function pasteForm(txt){openSheet(`<div class="row"><h2 class="grow">วางข้อความจาก LINE</h2><button type="button" class="btn" data-x>ปิด</button></div>
+<p class="mut" style="margin:8px 0">ก็อบข้อความใน LINE แล้ววางตรงนี้ แอปจะกรอกฟอร์มให้ตรวจก่อนบันทึก</p>
+${navigator.clipboard?.readText?'<button type="button" class="btn p" id="pc" style="width:100%;min-height:54px">วางข้อความที่ก็อบไว้</button>':''}
+<label for="pt">หรือแตะค้างในช่องนี้แล้วเลือก วาง</label><textarea id="pt" style="min-height:150px">${esc(txt)}</textarea>
+<div id="pe" role="alert"></div><button type="button" class="btn" id="pg" style="width:100%;margin-top:10px">อ่านข้อความ</button>`);
+const t=$('#pt'),go=()=>readMsg(t.value);$('#pg').onclick=go;t.addEventListener('paste',()=>setTimeout(go,60));
+const c=$('#pc');if(c)c.onclick=async()=>{try{const x=await navigator.clipboard.readText();if(!x.trim())throw 0;t.value=x;go()}catch(e){$('#pe').innerHTML='<div class="warnbox">เครื่องนี้ไม่ให้แอปวางเอง แตะค้างในช่องด้านบนแล้วเลือก วาง</div>';t.focus()}}}
+function readMsg(txt){if(!window.GHParse){toast('โหลดตัวอ่านข้อความไม่สำเร็จ ปิดแล้วเปิดแอปใหม่');return}const L=GHParse.parseBookings(txt,{today:today(),staff:S.users}).filter(m=>m.miss.length<6||m.b._dep);
+if(!L.length){const e=$('#pe');if(e)e.innerHTML='<div class="warnbox">อ่านข้อมูลการจองจากข้อความนี้ไม่ได้ ตรวจว่าก็อบมาครบ หรือกด "+ จองใหม่" เพื่อกรอกเอง</div>';return}
+L.length===1&&!L[0].cancelled?openMsg(L[0]):msgList(L)}
+// ข้อความเรื่องการจองที่มีอยู่แล้ว เช่น แจ้งโอนมัดจำทีหลัง หรือก็อบมาซ้ำ
+const bare=n=>String(n||'').replace(/^(คุณ|นางสาว|นาย|นาง|น\.ส\.|พี่|น้อง)\s*/,'').trim(),tel=p=>String(p||'').replace(/\D/g,'').replace(/^0/,'');
+const over=(m,b)=>m.b.checkIn<b.checkOut&&(m.b.checkOut||addDays(m.b.checkIn,1))>b.checkIn;
+const sameBk=m=>S.bookings.filter(b=>b.status!==CX&&b.status!==OUT&&((m.b.phone&&tel(m.b.phone)===tel(b.phone))||(m.b.name&&bare(m.b.name)===bare(b.name)))&&(!m.b.checkIn||(m.cal?over(m,b)&&unitsOf(b).some(u=>unitsOf(m.b).includes(u)):m.b.checkIn===b.checkIn)));
+function openMsg(m,done){m.old=sameBk(m);const b={...m.b,checkIn:m.b.checkIn||'',checkOut:m.b.checkOut||''};bookingForm(b,true,m,done);
+$('#sh').querySelectorAll('[data-ob]').forEach(x=>x.onclick=()=>{bookingDetail(x.dataset.ob);const a=$('#pf')?.amount;if(a&&m.b._dep){a.value=m.b._dep;if(m.b._depDate)$('#pf').date.value=m.b._depDate;$('#pf').dataset.dirty='1';$('#pf').scrollIntoView()}})}
+/** เรื่องที่ต้องให้คนดูก่อนบันทึก: ห้องชน และราคาเหมาที่ฟอร์มคิดแยกห้อง */
+function msgIssues(m){const b=m.b,us=unitsOf(b),L=[],hit=new Set();for(const u of us)for(const x of clash([u],b.checkIn,b.checkOut,''))hit.add((u==='KR'?'คาราโอเกะ':u)+' ไม่ว่าง ชนกับการจองของ '+x.name);
+if(hit.size)L.push(...hit,b.mode==='whole'?'จึงยังไม่ได้เลือกหลังให้':'จึงไม่ได้เลือกห้องที่ไม่ว่างให้');
+if(b.mode!=='whole')for(const w of WHOLE)if(w.units.every(u=>us.includes(u))){const k=w.units.reduce((s,u)=>s+(u==='KR'?KR_PRICE:RM[u].price),0)-w.price;if(k>0)L.push(`${w.name.replace('เหมา','')} จองครบทั้งหลังพร้อมห้องอื่น แอปคิดราคาแยกห้อง แพงกว่าราคาเหมา ${baht(k)} บาทต่อคืน ถ้าขายราคาเหมาให้แยกเป็น 2 การจอง`)}
+return L}
+const ready=m=>!m.miss.some(k=>k!=='phone'&&k!=='pax')&&!m.warn.length&&!msgIssues(m).length;
+async function saveMsg(m){const b=m.b,Q=quote({mode:b.mode,rooms:b.rooms,whole:b.whole,karaoke:b.karaoke,xb:[],xbPrice:'',dOn:false},b.checkIn,b.checkOut);
+const rec={name:b.name,phone:b.phone||'',pax:b.pax||'',idType:b.idType||'',idno:b.idno||'',checkIn:b.checkIn,checkOut:b.checkOut,mode:b.mode,rooms:b.mode==='rooms'?b.rooms:[],whole:b.mode==='whole'?b.whole:'',karaoke:b.mode==='rooms'&&!!b.karaoke,xbeds:[],xbPrice:'',discPct:0,roomCharge:Q.room,xbCharge:0,discount:0,total:Q.total,depositDue:Q.dep,source:b.source||'',note:b.note||''};
+rec.room=roomsLabel(rec);await api('saveBooking',{id:'',b:rec})}
+function msgList(L){const G={ok:[],chk:[],old:[],past:[],cx:[],sv:[]};
+L.forEach((m,i)=>{G[m.saved?'sv':m.cancelled?'cx':sameBk(m).length&&m.b.checkIn?'old':m.b.checkOut&&m.b.checkOut<=today()?'past':ready(m)&&!m.b._dep?'ok':'chk'].push(i)});
+const row=i=>{const m=L[i],b=m.b,why=[...msgIssues(m).slice(0,1),...m.warn,...(m.b.phone?[]:['ไม่มีเบอร์โทร'])][0];return `<button class="it" data-mi="${i}" ${m.saved?'disabled':''}><span class="rm">${esc(b.mode==='whole'||b.rooms.length||b.karaoke?rmShort(b):'?')}</span><span class="grow"><b>${esc(b.name||'ไม่พบชื่อ')}</b><br><span class="mut">${b.checkIn?thD(b.checkIn):'ไม่พบวันเข้า'} → ${b.checkOut?thD(b.checkOut):'ไม่พบวันออก'}<br>${esc(roomsLabel(b)||'ไม่พบห้อง')}${!m.saved&&!m.cancelled&&G.chk.includes(i)&&why?`<br><span style="color:var(--out)">${esc(why)}</span>`:''}</span></span>${b._paid?`<span class="tag ${b._paid==='full'?'ok':'warn'}">${b._paid==='full'?'จ่ายครบ':'มัดจำ'}</span>`:''}</button>`};
+const sec=(k,t)=>G[k].length?`<div class="card" style="margin-top:12px"><h3>${t} (${G[k].length})</h3>${G[k].map(row).join('')}</div>`:'',fold=(k,t)=>G[k].length?`<details class="card" style="margin-top:12px"><summary style="min-height:32px;cursor:pointer;font-weight:600">${t} (${G[k].length})</summary>${G[k].map(row).join('')}</details>`:'';
+const money=[...G.ok,...G.chk].some(i=>L[i].b._paid);
+openSheet(`<div class="row"><h2 class="grow">พบ ${L.length} การจองในข้อความ</h2><button type="button" class="btn" data-x>ปิด</button></div><p class="mut" style="margin:8px 0">ตรวจชื่อ วัน และห้อง แตะรายการเพื่อดูหรือแก้</p>
+${money?'<div class="warnbox">ข้อความไม่ได้บอกยอดเงินที่รับ แอปจึงเก็บคำว่า จ่ายครบ หรือ มัดจำแล้ว ไว้ในหมายเหตุ และยังแสดงเป็นยอดค้าง จนกว่าจะใส่ยอดในการจองนั้น</div>':''}
+${G.ok.length?`<button type="button" class="btn p" id="ma" style="width:100%;min-height:54px;margin-top:12px">บันทึก ${G.ok.length} รายการที่พร้อม</button>`:!G.chk.length?'<div class="al ok" style="margin-top:12px">ไม่มีรายการใหม่ที่ต้องบันทึก</div>':''}
+${sec('chk','ต้องตรวจก่อน แตะเพื่อเปิด')}${sec('ok','พร้อมบันทึก')}${fold('sv','บันทึกแล้ว')}${fold('old','มีในระบบแล้ว ไม่ลงซ้ำ')}${fold('past','ผ่านมาแล้ว ไม่ลงให้')}${fold('cx','ยกเลิก ไม่ลงให้')}`);
+$('#sh').querySelectorAll('[data-mi]').forEach(x=>x.onclick=()=>{const m=L[+x.dataset.mi];openMsg(m,()=>{m.saved=true;msgList(L)})});
+const ma=$('#ma');if(ma)ma.onclick=async()=>{let n=0,bad=0;ma.disabled=true;$('#sh').querySelectorAll('[data-mi]').forEach(x=>x.disabled=true);
+for(const i of G.ok){const m=L[i];ma.textContent=`กำลังบันทึก ${n+1}/${G.ok.length}…`;if(sameBk(m).length||!ready(m)){bad++;continue}try{await saveMsg(m);m.saved=true;n++}catch(e){m.warn.push('บันทึกไม่สำเร็จ: '+errMsg(e));bad++;if(/เชื่อมต่อ/.test(errMsg(e)))break}}
+if($('#sh').contains(ma)&&$('#sh').classList.contains('on'))msgList(L);toast(`บันทึกแล้ว ${n} รายการ`+(bad?` ไม่สำเร็จ ${bad} รายการ`:''))}}
+const MISS={name:'ชื่อ',phone:'เบอร์โทร',checkIn:'วันเข้า',checkOut:'วันออก',rooms:'ห้อง',pax:'จำนวนคน'};
+function msgBox(m){const b=m.b,w=[...msgIssues(m),...m.warn];if(m.cancelled)w.unshift('รายการนี้เขียนว่ายกเลิกแล้ว');
+if(b._paid)w.push(`ข้อความบอกว่า "${b._payText}" แต่ไม่มียอดเงิน ถ้ารู้ยอดให้ใส่ที่ช่องรับมัดจำด้านล่าง`+(b._depDate?'':' พร้อมวันที่รับเงิน'));
+return `${m.old.length?`<div class="warnbox">มีการจองของ ${esc(m.old[0].name)} อยู่แล้ว (${esc(roomsLabel(m.old[0]))} ${thD(m.old[0].checkIn)}) ถ้าเป็นเรื่องเดียวกันอย่าบันทึกซ้ำ<button type="button" class="btn" style="width:100%;margin-top:8px" data-ob="${esc(m.old[0].id)}">เปิดการจองเดิม</button></div>`:''}
+<div class="card" style="margin-top:12px"><h3>กรอกจากข้อความแล้ว ตรวจก่อนบันทึก</h3>${m.miss.length?`<div class="al cx">ไม่พบในข้อความ: ${m.miss.map(k=>MISS[k]).join(', ')}</div>`:''}${w.map(x=>`<div class="al warn">${esc(x)}</div>`).join('')}
+<details style="margin-top:10px"><summary style="min-height:32px;cursor:pointer">ดูข้อความต้นฉบับ</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 0">${esc(m.src)}</p></details></div>`}
+function fillMsg(f,m){if(m.b._paid)f.depDate.value=m.b._depDate||'';if(m.b._dep){f.dep.value=m.b._dep;if(m.b._cash)f.method.value='เงินสด';if(m.b._depDate)f.depDate.value=m.b._depDate}
+for(const k of m.miss){const e=f[k];if(!e||!e.style)continue;e.style.borderColor='var(--out)';e.addEventListener('input',()=>e.style.borderColor='',{once:true})}}
+function bookingForm(b,isNew,msg,done){const n=!b||!!isNew;b=b||{checkIn:today(),checkOut:addDays(today(),1)};
 const q={view:b.mode||'rooms',mode:b.mode||'rooms',rooms:[...(b.rooms||[])],whole:b.whole||'',karaoke:!!b.karaoke,xb:[...(b.xbeds||[])],xbPrice:b.xbPrice??'',dOn:num(b.discPct)>0,dPct:num(b.discPct)||10};let depTouched=false;
-openSheet(`<form id="bf"><div class="row"><h2 class="grow">${n?'จองใหม่':'แก้ไขการจอง'}</h2><button type="button" class="btn" data-x>ปิด</button></div>
+openSheet(`<form id="bf"><div class="row"><h2 class="grow">${n?'จองใหม่':'แก้ไขการจอง'}</h2><button type="button" class="btn" data-x>ปิด</button></div>${msg?msgBox(msg):''}
 <label for="f-name">ชื่อผู้เข้าพัก *</label><input name="name" id="f-name" required value="${esc(b.name)}" autocomplete="off">
 <div class="g2"><div><label for="f-phone">เบอร์โทร</label><input name="phone" id="f-phone" type="tel" inputmode="tel" value="${esc(b.phone)}"></div><div><label for="f-pax">จำนวนผู้เข้าพัก</label><input name="pax" id="f-pax" inputmode="numeric" value="${esc(b.pax)}"></div></div>
 <div class="g2"><div><label for="f-checkIn">วันเข้า *</label><input name="checkIn" id="f-checkIn" type="date" required value="${esc(b.checkIn)}"></div><div><label for="f-checkOut">วันออก *</label><input name="checkOut" id="f-checkOut" type="date" required value="${esc(b.checkOut)}"></div></div>
@@ -313,7 +363,7 @@ const drawQ=()=>{const ci=f.checkIn.value,co=f.checkOut.value,Q=quote(q,ci,co),c
 ${q.xb.length?`<tr><td>เตียงเสริม ${q.xb.length} เตียง × ${Q.n} คืน</td><td class="n">${q.xbPrice===''?'ยังไม่ใส่ราคา':baht(Q.xb)}</td></tr>`:''}
 ${Q.disc?`<tr><td>ส่วนลด ${baht(num(q.dPct))}%</td><td class="n">−${baht(Q.disc)}</td></tr>`:''}
 <tr><th>ยอดรวม</th><td class="n"><b>${baht(Q.total)}</b></td></tr><tr><th>มัดจำ 50%</th><td class="n"><b>${baht(Q.dep)}</b></td></tr></tbody></table>
-${cap&&pax>cap?`<div class="warnbox">จำนวนผู้เข้าพัก ${pax} คน เกินที่ห้องรับได้ ${cap} คน</div>`:''}</div>`;if(f.dep){f.dep.placeholder=Q.dep?'50% = '+baht(Q.dep):'';const fb=$('#fdep');if(fb){fb.textContent='รับครบ 50% ('+baht(Q.dep)+')';fb.onclick=()=>{f.dep.value=Q.dep}}}};
+${cap&&pax>cap?`<div class="warnbox">จำนวนผู้เข้าพัก ${pax} คน เกินที่ห้องรับได้ ${cap} คน</div>`:''}</div>`;if(msg?.b._total&&Q.sub&&Math.abs(msg.b._total-Q.total)>=1)$('#rq').firstChild.insertAdjacentHTML('beforeend',`<div class="warnbox">ในข้อความบอกยอดรวม ${baht(msg.b._total)} แต่แอปคิดได้ ${baht(Q.total)} ตรวจจำนวนคืน ห้อง หรือส่วนลด</div>`);if(f.dep){f.dep.placeholder=Q.dep?'50% = '+baht(Q.dep):'';const fb=$('#fdep');if(fb){fb.textContent='รับครบ 50% ('+baht(Q.dep)+')';fb.onclick=()=>{f.dep.value=Q.dep}}}};
 const draw=()=>{const ci=f.checkIn.value,co=f.checkOut.value,busy=u=>clash([u],ci,co,b.id),bz=u=>busy(u).length>0;
 q.rooms=q.rooms.filter(r=>!bz(r));if(q.karaoke&&bz('KR'))q.karaoke=false;if(q.whole&&WHOLE.find(w=>w.id===q.whole).units.some(bz))q.whole='';
 const sel_=q.mode==='whole'?(WHOLE.find(w=>w.id===q.whole)?.units||[]):q.rooms;const xbOk=sel_.filter(r=>XBED.includes(r));q.xb=q.xb.filter(r=>xbOk.includes(r));
@@ -337,13 +387,14 @@ q.mode=off?q.view:'whole';q.whole=off?'':w.id;q.rooms=[];q.karaoke=false;draw()}
 rp.querySelectorAll('[data-xb]').forEach(x=>x.onchange=()=>{const r=x.dataset.xb;q.xb=x.checked?[...q.xb,r]:q.xb.filter(y=>y!==r);draw()});
 const xbp=$('#xbp');if(xbp)xbp.oninput=()=>{q.xbPrice=xbp.value.trim();drawQ()};
 $('#dOn').onchange=e=>{q.dOn=e.target.checked;draw()};const dp=$('#dPct');if(dp)dp.oninput=()=>{q.dPct=dp.value;drawQ()};};
-['checkIn','checkOut'].forEach(k=>f[k].addEventListener('change',draw));f.pax.addEventListener('input',drawQ);if(f.dep)f.dep.addEventListener('input',()=>{depTouched=true});draw();
+['checkIn','checkOut'].forEach(k=>f[k].addEventListener('change',draw));f.pax.addEventListener('input',drawQ);if(f.dep)f.dep.addEventListener('input',()=>{depTouched=true});if(msg)fillMsg(f,msg);draw();
 f.onsubmit=async ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(f));if(d.checkOut<=d.checkIn){toast('วันออกต้องหลังวันเข้า');return}
 const us=unitsOf(q);if(!us.length){toast('เลือกห้องก่อน');return}if(clash(us,d.checkIn,d.checkOut,b.id).length){toast('มีห้องที่ไม่ว่างในช่วงวันนี้');return}
+if(num(d.dep)>0&&msg?.b._paid&&!d.depDate){toast('ใส่วันที่รับเงิน');f.depDate.focus();return}
 const Q=quote(q,d.checkIn,d.checkOut),sv=$('#sv');busyBtn(sv,'กำลังบันทึก…');
 try{const rec={name:d.name.trim(),phone:d.phone.trim(),pax:d.pax.trim(),idType:d.idType,idno:d.idno.trim(),checkIn:d.checkIn,checkOut:d.checkOut,mode:q.mode,rooms:q.mode==='rooms'?q.rooms:[],whole:q.mode==='whole'?q.whole:'',karaoke:q.mode==='rooms'&&q.karaoke,xbeds:q.xb,xbPrice:q.xbPrice,discPct:q.dOn?num(q.dPct):0,roomCharge:Q.room,xbCharge:Q.xb,discount:Q.disc,total:Q.total,depositDue:Q.dep,source:(d.source||'').trim(),note:d.note.trim()};
 rec.room=roomsLabel(rec);if(!n)rec.status=d.status;const p={id:n?'':b.id,b:rec};if(n&&num(d.dep)>0)p.dep={amount:num(d.dep),date:d.depDate||today(),method:d.method,slip:await prepSlip(f.slip?.files?.[0])};
-await api('saveBooking',p);toast(n?'บันทึกการจองแล้ว':'แก้ไขแล้ว');closeSheet()}catch(e){toast(errMsg(e));busyBtn(sv)}}}
+await api('saveBooking',p);toast(n?'บันทึกการจองแล้ว':'แก้ไขแล้ว');done?done():closeSheet()}catch(e){toast(errMsg(e));busyBtn(sv)}}}
 function bookingDetail(id){const b=S.bookings.find(x=>x.id===id);if(!b){closeSheet();return}const p=paid(b),t=num(b.total),dd=num(b.depositDue);
 const next=b.status===BK?[IN,'เช็คอิน']:b.status===IN?[OUT,'เช็คเอาท์']:null,pays=b.payments||[];
 openSheet(`<div class="row"><span class="rm" style="font-size:18px">${esc(rmShort(b))}</span><h2 class="grow">${esc(b.name)}</h2><button class="btn" data-x>ปิด</button></div>
@@ -379,6 +430,7 @@ try{await api('saveEntry',{id:n?'':e.id,e:{type:e.type,date:d.date,amount:num(d.
 const del=$('#ed');if(del)del.onclick=async()=>{if(del.dataset.ok!=='1'){del.dataset.ok='1';del.textContent='แตะอีกครั้งเพื่อยืนยันการลบ';return}try{await api('delEntry',{id:e.id});toast('ลบแล้ว');closeSheet()}catch(er){toast(errMsg(er))}}}
 function bindRows(root){root.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>bookingDetail(x.dataset.b));root.querySelectorAll('[data-e]').forEach(x=>x.onclick=()=>{const e=S.entries.find(q=>q.id===x.dataset.e);if(e)entryForm(e.type,e)})}
 function bindView(){const m=$('#main');bindRows(m);
+m.querySelectorAll('#lnb').forEach(x=>x.onclick=()=>pasteForm(''));
 m.querySelectorAll('#nb').forEach(x=>x.onclick=()=>bookingForm(S.tab==='cal'?{checkIn:S.cd,checkOut:addDays(S.cd,1)}:undefined,true));
 m.querySelectorAll('[data-cd]').forEach(x=>x.onclick=()=>{S.cd=x.dataset.cd;render()});
 m.querySelectorAll('[data-mv]').forEach(x=>x.onclick=()=>{const [y,mo]=S.cm.split('-').map(Number),t=new Date(Date.UTC(y,mo-1+ +x.dataset.mv,1));S.cm=t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1);S.cd='';render()});m.querySelectorAll('[data-ne]').forEach(x=>x.onclick=()=>entryForm(x.dataset.ne));
