@@ -79,6 +79,10 @@ nav a.on{color:var(--pri);font-weight:600}nav svg{width:24px;height:24px}
 .lg{display:inline-block;width:12px;height:12px;border-radius:3px;background:light-dark(#e3f3ea,#183528);border:1px solid var(--line);margin:0 4px 0 8px;vertical-align:-1px}.lg.low{background:light-dark(#fde7c4,#4a3616)}.lg.full{background:light-dark(#f6d6d3,#47201c)}
 .al{padding:8px 10px;border-radius:9px;margin-top:6px;background:var(--soft);font-size:15px}.al.ok{background:light-dark(#d8f0e2,#173a28)}.al.warn{background:light-dark(#fde7c4,#4a3616)}.al.cx{background:light-dark(#f6d6d3,#47201c)}
 nav a{font-size:11px}
+#inst{max-width:640px;margin:auto;padding:14px 14px 0}#inst .card{margin:0;border:2px solid var(--acc)}
+#inst img{width:52px;height:52px;border-radius:12px;flex:none}#inst .btn.p{width:100%;min-height:54px;font-size:18px;margin-top:12px}
+.st{list-style:none;margin:14px 0 0;padding:0}.st li{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.st li>b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--pri);color:var(--priInk);display:grid;place-items:center;font-family:Kanit}
+.pic{display:flex;align-items:center;gap:12px;margin-top:8px;background:var(--soft);border-radius:12px;padding:10px 14px;font-weight:600}.pic svg{width:26px;height:26px;flex:none}.pic .sp{margin-left:auto}
 a{color:var(--pri)}
 </style>
 </head>
@@ -88,6 +92,7 @@ a{color:var(--pri)}
 <div><h1>Guitar House</h1><small>ระบบหลังบ้าน @Banhip</small></div>
 <button class="role" id="role" hidden></button></div></header>
 <div class="demo" id="demo" hidden>ตัวอย่างหน้าตา v3 · รายการชื่อ "ตัวอย่าง" เป็นข้อมูลสมมติ ข้อมูลที่กรอกจะหายเมื่อปิดหน้า</div>
+<div id="inst" hidden></div>
 <main id="main"><div class="card">กำลังโหลด…</div></main>
 <nav id="nav"></nav>
 <div id="ov"></div><div id="sh" role="dialog" aria-modal="true"></div><div id="toast" role="status"></div>
@@ -160,6 +165,34 @@ return LIVE?{data:await toB64(blob),mime:blob.type||'image/jpeg'}:{blob}}
 async function api(a,p){const r=LIVE?await gs('api',a,CRED,p||null):await DEMO.api(a,CRED,p);Object.assign(S,r);render();return r}
 const errMsg=e=>e?.message||String(e);
 
+/* ---------- ปุ่มติดตั้งแอป ---------- */
+const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),AND=/Android/.test(UA),INLINE=/\bLine\//i.test(UA),INAPP=INLINE||/FBAN|FBAV|FB_IAB|Instagram|Messenger/.test(UA);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+let instEv=null;
+function drawInst(){const n=$('#inst'),show=!isApp()&&(instEv||((IOS||AND)&&store.get('gh_inst')!=='done'))&&(!S.me||(S.tab==='home'&&store.get('gh_inst')!=='later'));
+n.hidden=!show;if(!show){n.innerHTML='';return}const mini=store.get('gh_inst')==='later';if(n.firstChild&&n.dataset.v===String(mini))return;n.dataset.v=mini;
+if(mini){n.innerHTML='<button class="btn" id="ib" style="width:100%">ติดตั้งแอปไว้บนหน้าจอ</button>';$('#ib').onclick=install;return}
+n.innerHTML=`<div class="card"><div class="row"><img src="icon-192.png" alt=""><div class="grow"><h3>ติดตั้งแอปไว้บนหน้าจอ</h3><p class="mut" style="margin:4px 0 0">ครั้งต่อไปแตะไอคอนเข้าได้เลย</p></div><button class="btn" id="il" aria-label="ปิดการ์ดติดตั้ง">✕</button></div><button class="btn p" id="ib">ติดตั้งแอป</button></div>`;
+$('#ib').onclick=install;$('#il').onclick=()=>{store.set('gh_inst','later');drawInst()}}
+async function install(){
+if(instEv){const e=instEv;instEv=null;closeSheet();try{await e.prompt();const c=await e.userChoice;if(c.outcome==='accepted')instDone()}catch(x){instHelp()}return}
+const u=new URL(location.href);if(INLINE&&!u.searchParams.has('openExternalBrowser')){u.searchParams.set('openExternalBrowser','1');location.href=u.href;return}
+instHelp()}
+function instDone(){store.set('gh_inst','done');instEv=null;drawInst();toast('ติดตั้งแล้ว เปิดจากไอคอน Guitar House ได้เลย')}
+const PI=(d,f)=>`<svg viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const P_SHARE=PI('<path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/>'),P_ADD=PI('<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/>'),P_DOTS=PI('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',1),P_VDOTS=PI('<circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/>',1);
+function instHelp(){const step=(i,t,p)=>`<li><b>${i}</b><div class="grow">${t}${p?`<div class="pic">${p}</div>`:''}</div></li>`;let L;
+if(INAPP)L=[['แตะปุ่มเมนูของหน้านี้',P_DOTS],['เลือก <strong>เปิดในเบราว์เซอร์</strong> แล้วกดปุ่มติดตั้งแอปอีกครั้ง']];
+else if(IOS)L=[['แตะปุ่ม <strong>แชร์</strong><br><span class="mut">ถ้าไม่เห็น ให้แตะ ••• ข้างช่องที่อยู่เว็บก่อน</span>',P_SHARE+'<span>แชร์</span><span class="sp"></span>'+P_DOTS],['เลื่อนลง แตะ <strong>เพิ่มไปยังหน้าจอโฮม</strong>','<span>เพิ่มไปยังหน้าจอโฮม<br><span class="mut">Add to Home Screen</span></span><span class="sp"></span>'+P_ADD],['แตะ <strong>เพิ่ม</strong> มุมขวาบน','<img src="icon-192.png" alt="" width="36" height="36" style="border-radius:9px"><span>Guitar House</span><span class="sp" style="color:var(--pri)">เพิ่ม</span>']];
+else L=[['แตะปุ่มเมนูของเบราว์เซอร์ มักอยู่มุมขวาบน',P_VDOTS+'<span>เมนู</span>'],['แตะ <strong>ติดตั้งแอป</strong> หรือ <strong>เพิ่มลงในหน้าจอหลัก</strong>',P_ADD+'<span>เพิ่มลงในหน้าจอหลัก</span>'],['แตะ <strong>ติดตั้ง</strong> หรือ <strong>เพิ่ม</strong> เพื่อยืนยัน']];
+openSheet(`<div class="row"><h2 class="grow">ติดตั้งแอป ${L.length} ขั้นตอน</h2><button type="button" class="btn" id="ix">ปิด</button></div><div id="inow"></div><ol class="st">${L.map((x,i)=>step(i+1,...x)).join('')}</ol>${IOS&&!INAPP?'<p class="mut" style="margin:4px 0 0">เปิดจากไอคอนครั้งแรก อาจต้องเลือกชื่อและใส่ PIN อีกครั้ง</p>':''}`);
+$('#ix').onclick=closeSheet}
+// Chrome อาจพร้อมให้กดติดตั้งหลังจากเปิดหน้าไปสักพัก ถ้ากำลังเปิดวิธีทำอยู่ให้เปลี่ยนเป็นปุ่มกดเดียว
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;drawInst();const w=$('#inow');if(w&&$('#sh').classList.contains('on')){w.innerHTML='<button class="btn p" id="ig" style="width:100%;min-height:54px;margin-top:14px;font-size:18px">ติดตั้งเลย กดปุ่มนี้ปุ่มเดียว</button>';$('#ig').onclick=install;$('#sh h2').textContent='ติดตั้งแอป';$('#sh .st')?.remove()}});
+addEventListener('appinstalled',instDone);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
 /* ---------- views ---------- */
 const IC={cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 18h2"/>',home:'<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/>',bookings:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',money:'<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',summary:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'};
 function tabs(){const t=[['home','หน้าแรก'],['cal','ปฏิทิน'],['bookings','การจอง'],['money','รายรับ-จ่าย']];if(isAdmin())t.push(['summary','สรุปเดือน']);return t}
@@ -167,7 +200,7 @@ function renderNav(){$('#nav').innerHTML=S.me?tabs().map(([k,l])=>`<a href="#${k
 const r=$('#role');r.hidden=!S.me;if(S.me)r.textContent=S.me.name+' · '+(isAdmin()?'ผู้ดูแล':'พนักงาน')}
 function route(){const h=location.hash.slice(1);S.tab=tabs().some(t=>t[0]===h)?h:'home';render()}
 addEventListener('hashchange',route);
-function render(){renderNav();if(!S.me){$('#main').innerHTML=vLogin();bindLogin();return}if(!tabs().some(t=>t[0]===S.tab))S.tab='home';$('#main').innerHTML={home:vHome,cal:vCal,bookings:vBookings,money:vMoney,summary:vSummary}[S.tab]();bindView()}
+function render(){renderNav();drawInst();if(!S.me){$('#main').innerHTML=vLogin();bindLogin();return}if(!tabs().some(t=>t[0]===S.tab))S.tab='home';$('#main').innerHTML={home:vHome,cal:vCal,bookings:vBookings,money:vMoney,summary:vSummary}[S.tab]();bindView()}
 function bRow(b){const p=paid(b),t=num(b.total);const due=b.status!==CX&&t>0&&p<t;return `<button class="it" data-b="${esc(b.id)}"><span class="rm">${esc(rmShort(b))}</span><span class="grow"><b>${esc(b.name)}</b><br><span class="mut">${esc(roomsLabel(b))}<br>${thD(b.checkIn)} → ${thD(b.checkOut)} · ${nights(b)} คืน</span></span><span style="text-align:right"><span class="tag ${STC[b.status]||''}">${esc(b.status)}</span><br><span class="mut">${t?(due?'ค้าง '+baht(t-p):'ชำระครบ'):(p?'รับแล้ว '+baht(p):'ยังไม่รับเงิน')}</span></span></button>`}
 const list=(a,e)=>a.length?a.map(bRow).join(''):`<div class="empty">${e}</div>`;
 let pick='';
@@ -356,6 +389,7 @@ function logout(){CRED=null;S.me=null;pick='';try{localStorage.removeItem('gh_cr
 $('#role').onclick=()=>{if(S.me&&S.tab!=='home')location.hash='home'};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.me&&!$('#sh').classList.contains('on'))api('state').catch(()=>{})});
 $('#demo').hidden=LIVE;
+drawInst();
 (async()=>{try{S.users=LIVE?await gs('userList'):await DEMO.users()}catch(e){toast(errMsg(e))}
 try{const c=JSON.parse(localStorage.getItem('gh_cred')||'null');if(c&&c.name){CRED=c;await api('state');route();return}}catch(e){CRED=null}render()})();
 }
