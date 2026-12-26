@@ -177,7 +177,7 @@ function parseEntry(raw,day,o){
       for(const x of u)if(x==='KR'||ROOM_IDS.includes(x)){if(!units.includes(x))units.push(x)}else warn.push('ไม่มีห้อง '+x+' ในระบบ');
       if(/เตียงเสริม|เสริมเตียง/.test(l)){xb.push(...u);warn.push('มีเตียงเสริม ใส่ราคาเตียงเสริมเอง')}
       const p=l.match(/\(([^)]+)\)/);if(p)note.push(l.replace(/^[*•][ \t]*/,''));continue}
-    if(units.length||note.length||/^[^\p{L}\p{N}(]/u.test(l)&&head.length)note.push(l.replace(/^[^\p{L}\p{N}(]+|[^\p{L}\p{N})]+$/gu,''));else head.push(l)}
+    if(units.length||note.length||/^[^\p{L}\p{N}(]/u.test(l)&&head.length)note.push(l.replace(/^[^\p{L}\p{N}(]+|[^\p{L}\p{M}\p{N})]+$/gu,''));else head.push(l)}
   let h=head.join(' ');
   const PAY=/(?:จ่าย|ชำระ|โอน)(?:เงิน)?ครบ(?:แล้ว)?|มัดจำ[ \t]*(?:เรียบร้อย)?แล้ว/,pm=h.match(PAY),ph=h.match(/(?<!\d)0[ -]?[2-9](?:[ -]?\d){7,8}(?!\d)/);
   if(ph)b.phone=ph[0].replace(/\D/g,'');
