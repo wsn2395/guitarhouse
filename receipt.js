@@ -24,6 +24,7 @@ return (b?read(b)+'บาท':c?'':'ศูนย์บาท')+(c?read(c)+'ส�
     names: {room:{id:{name,price}},whole:{id:{name,price}},karaoke:{name,price}} */
 function lines(r,names){
 const s=r.snap||{},n=nightsOf(s),amt=Number(r.amount)||0,total=Number(s.total)||0,before=Number(r.paidBefore)||0;
+if(s.ev)return eventLines(r,s,amt,total,before);
 const U=s.mode==='whole'?[names.whole[s.whole]].filter(Boolean):[...(s.rooms||[]).map(x=>names.room[x]||{name:'ห้อง '+x,price:0}),...(s.karaoke?[names.karaoke]:[])];
 const xb=(s.xbeds||[]).length;
 if(total>0&&!before&&Math.abs(amt-total)<.005&&n>0){
@@ -37,6 +38,15 @@ const full=total>0&&before+amt>=total-.005;
 const d=full&&!before?nm:full?nm+'ส่วนที่เหลือ':r.kind==='มัดจำ'?'มัดจำ'+nm:'ชำระบางส่วน '+nm;
 const each=U.length===1&&!xb&&n>0&&Number.isInteger(Math.round(amt*100)/n);
 return{head:'',L:[each?{d,q:n,u:'คืน',p:r2(amt/n),a:amt}:{d:d+(n>1?' ('+n+' คืน)':''),q:1,u:'รายการ',p:amt,a:amt}],sub:amt,disc:0,total:amt}}
+
+/** งานจัดเลี้ยง: จ่ายครั้งเดียวครบ = แจกแจงทุกรายการ ตรงกับงวด = บอกเลขงวด นอกนั้นบรรทัดเดียวตามยอดที่รับ */
+function eventLines(r,s,amt,total,before){
+const items=s.items||[],plan=s.plan||[],where='\n'+[s.title,(s.places||[]).join(', ')].filter(Boolean).join(' · ');
+const nm=items.map(x=>x.name).join(', ')||'ค่าสถานที่จัดงาน',full=total>0&&before+amt>=total-.005;
+if(full&&!before&&Math.abs(amt-total)<.005)return{head:[s.title,(s.places||[]).join(', ')].filter(Boolean).join(' · '),L:items.map(x=>({d:x.name,q:1,u:'รายการ',p:Number(x.amount),a:Number(x.amount)})),sub:amt,disc:0,total:amt};
+let cum=0,k=-1;plan.forEach((x,i)=>{if(Math.abs(cum-before)<.005&&Math.abs(Number(x.amount)-amt)<.005)k=i;cum=r2(cum+Number(x.amount))});
+const d=k>=0?nm+' งวดที่ '+(k+1)+'/'+plan.length:full&&before?nm+' ส่วนที่เหลือ':r.kind==='มัดจำ'?'มัดจำ '+nm:total>0&&!full?'ชำระบางส่วน '+nm:nm;
+return{head:'',L:[{d:(d+where).trim(),q:1,u:'รายการ',p:amt,a:amt}],sub:amt,disc:0,total:amt}}
 
 /* ---------- วาด ---------- */
 let fontP=null;
@@ -67,7 +77,7 @@ p.box(69,238,484,142);p.box(578,240,395,140);
 const cust=[];wrap(g,'ชื่อลูกค้า : '+(r.name||''),460,16.5).slice(0,2).forEach(t=>cust.push(t));
 const ad=wrap(g,'ที่อยู่ : '+(r.address||''),460,16.5).slice(0,3);cust.push(...ad,'เลขประจำตัวผู้เสียภาษี : '+(r.taxId||''),'เบอร์โทร : '+(r.phone||''));
 const gap=Math.min(23.2,118/cust.length);cust.forEach((t,i)=>T(t,82,270+i*gap,{s:Math.min(16.5,gap*.78),w:460}));
-T('เลขที่ : '+r.no,590,271,{s:16,b:1});T('วันที่ : '+dateTh(r.date),590,309,{s:15.5});T('วันที่เข้าพัก : '+dateTh(s.checkIn)+(n>1?' ('+n+' คืน)':''),590,347,{s:15.5,w:370});
+T('เลขที่ : '+r.no,590,271,{s:16,b:1});T('วันที่ : '+dateTh(r.date),590,309,{s:15.5});T(s.ev?'วันที่จัดงาน : '+dateTh(s.date):'วันที่เข้าพัก : '+dateTh(s.checkIn)+(n>1?' ('+n+' คืน)':''),590,347,{s:15.5,w:370});
 // ตาราง
 const X=[70,165,586,683,773,877,991],top=428,hh=56,bot=1049,rows=[];
 if(D.head)rows.push([null,D.head]);else rows.push([null,'']);
