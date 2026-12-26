@@ -35,7 +35,7 @@ const YN='(?:[/.\\-](\\d{4}|\\d{2}))?(?!\\d)';
 const TO='[ \\t]*(?:-|~|ถึง|to|until)[ \\t]*';
 
 const ROOM_IDS=Array.from({length:14},(_,i)=>'G'+(i+1));
-const ALIAS=[['G1',/(?:ห้อง[ \t]*(?:สี)?|สี)ฟ้า/],['G2',/(?:ห้อง[ \t]*(?:สี)?|สี)เขียว/],['G3',/(?:ห้อง[ \t]*(?:สี)?|สี)น้ำตาล/],['G4',/(?:ห้อง[ \t]*(?:สี)?|สี)เหลือง|แฟมิลี่|แฟมิลี|family(?:[ \t]*room)?/i],['G5',/(?:ห้อง[ \t]*(?:สี)?|สี)เทา/],['G6',/(?:ห้อง[ \t]*(?:สี)?|สี)ชมพู/],['G12',/กระท่อม/],['G13',/(?:บ้าน|หลัง|ห้อง)?[ \t]*วิวแม่น้ำ(?:[ \t]*ชั้น[ \t]*2)?/],['G14',/(?:บ้าน)?[ \t]*จามจุรี/]];
+const ALIAS=[['G1',/(?:ห้อง[ \t]*(?:สี)?|สี)(?:ฟ้า|น้ำเงิน)/],['G2',/(?:ห้อง[ \t]*(?:สี)?|สี)เขียว/],['G3',/(?:ห้อง[ \t]*(?:สี)?|สี)น้ำตาล/],['G4',/(?:ห้อง[ \t]*(?:สี)?|สี)เหลือง|แฟมิลี่|แฟมิลี|family(?:[ \t]*room)?/i],['G5',/(?:ห้อง[ \t]*(?:สี)?|สี)เทา/],['G6',/(?:ห้อง[ \t]*(?:สี)?|สี)ชมพู/],['G12',/กระท่อม/],['G13',/(?:บ้าน|หลัง|ห้อง)?[ \t]*(?:ชั้น[ \t]*2[ \t]*)?วิว(?:แม่|ริม)น้ำ(?:[ \t]*ชั้น[ \t]*2)?/],['G14',/(?:บ้าน)?[ \t]*จามจุรี/]];
 const HOUSE=[['gh','บ้านกีตาร์',/(?:บ้าน)?[ \t]*(?:กีตาร์|กีต้าร์|กีตาร)|guitar[ \t]*house/i],['th','เรือนไทย',/(?:บ้าน)?[ \t]*เรือนไทย|บ้านไทย/],['rv','บ้านริมน้ำ',/(?:บ้าน)?[ \t]*ริมน้ำ/]];
 const FILLER=/วันที่|วันเข้าพัก|วันเข้า|วันออก|วันนี้|วันพัก|วัน(?:จันทร์|อังคาร|พุธ|พฤหัส(?:บดี)?|ศุกร์|เสาร์|อาทิตย์)|เข้าพัก|เช็[คก][ \t]*อิน|เช็[คก][ \t]*เอา(?:ท์|ต์)?|check[\s-]*(?:in|out)|เข้า|ออก|ถึง|พัก|ชื่อ(?:ผู้จอง|ลูกค้า|ผู้เข้าพัก)?|ลูกค้า|ผู้จอง|ผู้เข้าพัก|เบอร์(?:โทร(?:ศัพท์)?|ติดต่อ)?|โทร(?:ศัพท์)?\.?|tel\.?|phone|ติดต่อ|จำนวน|ห้องพัก|ห้อง|บ้าน|ขอบคุณ(?:มาก)?|สวัสดี|จอง(?:ห้อง)?|booking|room|name|รายละเอียด|แจ้ง|ใหม่|รวม(?:ทั้งหมด)?|ทั้งหมด|ยอด|ราคา|บาท|คืน|และ|กับ|ครับ|ค่ะ|คะ|จ้า|นะ|ค่า|เหมา|ทั้งหลัง|เลข(?:ที่)?(?:บัตร(?:ประชาชน)?)?|บัตรประชาชน|พาสปอร์ต|passport|ช่องทาง|จาก|ทาง|โอนแล้ว|\u0001|[\s:;,.\-/()=+*•|#~!"'“”]|\d{1,2}[.)]\s/gi;
 
@@ -159,9 +159,71 @@ function parseOne(src,o){
   const miss=[];if(!b.name)miss.push('name');if(!b.phone)miss.push('phone');if(!b.checkIn)miss.push('checkIn');if(!b.checkOut)miss.push('checkOut');if(!(b.mode==='whole'||b.rooms.length||b.karaoke))miss.push('rooms');if(!b.pax)miss.push('pax');
   return{b,warn,miss,src:src.trim()}}
 
+/* ---------- ปฏิทินจองทั้งเดือน: หัววันที่ แล้วตามด้วยรายการที่ขึ้นต้นด้วย 📍 และห้องที่ขึ้นต้นด้วย * ---------- */
+const WD=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัส','ศุกร์','เสาร์'];
+const HEAD=new RegExp('^[^\\p{L}\\p{N}]*(?:วัน)?[ \\t]*(?:(จันทร์|อังคาร|พุธ|พฤหัส(?:บดี)?|ศุกร์|เสาร์|อาทิตย์)[ \\t]*(?:ที่)?|ที่)[ \\t]*(\\d{1,2})[ \\t]*('+MON+')[ \\t]*(\\d{4}|\\d{2})?[^\\p{L}\\p{N}]*$','iu');
+const SETS=[['gh',['G1','G2','G3','G4','G5','G6']],['th',['G7','G8']],['rv',['G9','G10','G11','G12','KR']]];
+const byRoom=(a,b)=>(+a.slice(1)||99)-(+b.slice(1)||99);
+/** ชื่อห้องในหนึ่งบรรทัด เช่น "ห้องสีเทา", "บ้านริมน้ำ ห้อง G9", "บ้านเรือนไทย" (ทั้งหลัง) */
+function roomLine(l){const g=[...l.matchAll(/(?<![A-Za-z])G[ \t]*(\d{1,2})(?!\d)/gi)].map(m=>'G'+(+m[1]));if(g.length)return g;
+  if(/ห้องประชุม|สนาม/.test(l))return[];if(/คาราโอเกะ|karaoke/i.test(l))return['KR'];
+  const out=ALIAS.filter(([,re])=>re.test(l)).map(x=>x[0]);if(out.length)return out;
+  const h=HOUSE.find(([,,re])=>re.test(l));return h?SETS.find(x=>x[0]===h[0])[1].slice():[]}
+function parseEntry(raw,day,o){
+  const warn=[],b={},note=[],units=[],xb=[];
+  const lines=raw.split('\n').map(l=>l.trim()).filter(Boolean),head=[];
+  for(const l of lines){
+    if(/^[*•]/.test(l)){const u=roomLine(l);if(!u.length){note.push(l.replace(/^[*•][ \t]*/,''));if(/^[*•][ \t]*(?:ห้อง|บ้าน)(?!ประชุม)/.test(l))warn.push('ไม่รู้จัก "'+l.slice(1).trim()+'" เลือกห้องเอง');continue}
+      for(const x of u)if(x==='KR'||ROOM_IDS.includes(x)){if(!units.includes(x))units.push(x)}else warn.push('ไม่มีห้อง '+x+' ในระบบ');
+      if(/เตียงเสริม|เสริมเตียง/.test(l)){xb.push(...u);warn.push('มีเตียงเสริม ใส่ราคาเตียงเสริมเอง')}
+      const p=l.match(/\(([^)]+)\)/);if(p)note.push(l.replace(/^[*•][ \t]*/,''));continue}
+    if(units.length||note.length||/^[^\p{L}\p{N}(]/u.test(l)&&head.length)note.push(l.replace(/^[^\p{L}\p{N}(]+|[^\p{L}\p{N})]+$/gu,''));else head.push(l)}
+  let h=head.join(' ');
+  const PAY=/(?:จ่าย|ชำระ|โอน)(?:เงิน)?ครบ(?:แล้ว)?|มัดจำ[ \t]*(?:เรียบร้อย)?แล้ว/,pm=h.match(PAY),ph=h.match(/(?<!\d)0[ -]?[2-9](?:[ -]?\d){7,8}(?!\d)/);
+  if(ph)b.phone=ph[0].replace(/\D/g,'');
+  const at=Math.min(ph?ph.index:1e9,pm?pm.index:1e9),who=h.slice(0,at).replace(/\s+/g,' ').trim();
+  let tail=at<1e9?h.slice(at):'';if(ph)tail=tail.replace(ph[0],' ');
+  if(pm){b._paid=/ครบ/.test(pm[0])?'full':'dep';b._payText=pm[0]}
+  let nights=0;tail=tail.replace(PAY,' ').replace(/(\d{1,2})[ \t]*คืน/,(_,n)=>{nights=+n;return' '});
+  tail=tail.replace(new RegExp('(\\d{1,2})[ \\t]*('+MON+')'+YR,'i'),(x,d,mo,y)=>{const m=monthNo(mo),c=+o.today.slice(0,4);let Y=y?(+y>=2400?+y-543:+y<100?+y+1957:+y):c;if(!y&&iso(Y,m,+d)>o.today)Y--;if(!pm||!valid(Y,m,+d))return x;b._depDate=iso(Y,m,+d);b._payText+=' ('+show(b._depDate)+')';return' '});
+  tail=tail.replace(/\([ \t]*\)/g,' ').replace(/\s+/g,' ').trim();if(/[\p{L}\p{N}]/u.test(tail))note.unshift(tail);
+  let w=who;const sm=w.match(/^(?:(line|ไลน์)(?![a-z])|(f\.|fb\.?|facebook))[ \t]*[:.]?[ \t]*/i);if(sm){b.source=sm[1]?'LINE':'Facebook';w=w.slice(sm[0].length)}
+  let i=w.lastIndexOf('คุณ');if(i<0)i=w.search(/(?:วท\.|ว่าที่)?[ \t]*ร\.[ตทอ]\.|บริษัท|บจก|หจก|พรรค|โรงเรียน|มหาวิทยาลัย|นางสาว|นาย|นาง|น\.ส\./);
+  if(i<0)i=0;b.name=w.slice(i).replace(/^คุณ[ \t]+/,'คุณ').trim().slice(0,120);const disp=w.slice(0,i).replace(/^[^\p{L}\p{N}]+|[ \t]+$/gu,'');
+  if(disp)note.unshift('ชื่อใน '+(b.source||'แชต')+': '+disp);
+  if(b._payText)note.unshift(b._payText);
+  if(day){b.checkIn=day.iso;b.checkOut=add(day.iso,1);if(day.warn)warn.push(day.warn)}
+  b._units=units.sort(byRoom);b.xbeds=xb;
+  return{b,warn,note:note.filter(Boolean),nights,cancelled:/ยกเลิก|แคนเซิล/.test(raw),src:(day?day.src+'\n':'')+'📍'+raw.trim()}}
+function parseCalendar(t,o){
+  const L=[];let day=null,cur=null;const cy=+o.today.slice(0,4);
+  const end=()=>{if(cur!==null&&/[\p{L}\p{N}]/u.test(cur))L.push(parseEntry(cur,day,o));cur=null};
+  for(const l of t.split('\n')){const m=l.match(HEAD);
+    if(m){end();const mo=monthNo(m[3]),d=+m[2];let y=m[4]?(+m[4]>=2400?+m[4]-543:+m[4]<60?+m[4]+2000:+m[4]<100?+m[4]+1957:+m[4]):cy;
+      if(!m[4]&&valid(y,mo,d)&&diff(o.today,iso(y,mo,d))<-60)y++;
+      if(!valid(y,mo,d)){day=null;continue}day={iso:iso(y,mo,d),src:l.trim()};
+      const wd=WD[new Date(day.iso).getUTCDay()];if(m[1]&&!m[1].startsWith(wd))day.warn='ข้อความเขียนวัน'+m[1]+' แต่ '+show(day.iso)+' เป็นวัน'+wd+' ตรวจวันที่';continue}
+    const p=l.split('📍');if(p.length>1){if(cur!==null)cur+='\n'+p[0];for(const x of p.slice(1)){end();cur=x}}else if(cur!==null)cur+='\n'+l}
+  end();
+  // คนเดียวกัน ห้องชุดเดียวกัน คืนติดกัน = การจองเดียว
+  const who=x=>(x.b.phone||x.b.name)+(x.cancelled?'#':''),out=[];
+  for(const x of L){const pv=x.b.checkIn&&out.find(q=>who(q)===who(x)&&q.b.checkOut===x.b.checkIn&&q.b._units.join()===x.b._units.join());
+    if(pv){pv.b.checkOut=x.b.checkOut;pv.src+='\n\n'+x.src;for(const k of ['note','warn'])for(const n of x[k])if(!pv[k].includes(n))pv[k].push(n);pv.nights=pv.nights||x.nights}else out.push(x)}
+  for(const x of out)if(x.nights&&x.b.checkIn&&!x.done){
+    const g=[x];for(let k;(k=out.find(q=>who(q)===who(x)&&q!==x&&!g.includes(q)&&q.b.checkIn===g[g.length-1].b.checkOut));)g.push(k);
+    const n=diff(x.b.checkIn,g[g.length-1].b.checkOut);g.forEach(q=>q.done=1);if(n===x.nights)continue;
+    if(n<x.nights&&g.length===1){x.b.checkOut=add(x.b.checkIn,x.nights);x.warn.push('ข้อความบอก '+x.nights+' คืน แต่ลงในปฏิทินไว้ '+n+' คืน ใช้วันออก '+show(x.b.checkOut)+' ตามจำนวนคืน')}
+    else x.warn.push('ข้อความบอก '+x.nights+' คืน แต่ลงในปฏิทินไว้ '+n+' คืน ตรวจวันออก')}
+  const items=out.map(({b,warn,note,cancelled,src})=>{const u=b._units,s=SETS.find(x=>x[1].length===u.length&&x[1].every(y=>u.includes(y)));delete b._units;
+    if(s){b.mode='whole';b.whole=s[0];b.rooms=[];b.karaoke=false}else{b.mode='rooms';b.rooms=u.filter(x=>x!=='KR');b.karaoke=u.includes('KR')}
+    b.note=note.join('\n');const miss=[];if(!b.name)miss.push('name');if(!b.phone)miss.push('phone');if(!b.checkIn)miss.push('checkIn','checkOut');if(!u.length)miss.push('rooms');
+    return{b,warn,miss,cancelled,src,cal:true}});
+  return items}
+
 /** @returns [{b,warn,miss,src}] หนึ่งรายการต่อหนึ่งการจอง */
 function parseBookings(text,o){
   const t=stripLine(normalize(text)).trim();if(!t)return[];
+  if(t.includes('📍'))return parseCalendar(t,o);
   const one=s=>parseOne(s,o),full=r=>r.b.checkIn&&(r.b.mode==='whole'||r.b.rooms.length||r.b.phone)&&!/^[ \t]*(?:ออก|เช็[คก][ \t]*เอา|check[\s-]*out)/i.test(r.src);
   const blocks=t.split(/\n[ \t]*\n+/).filter(s=>s.trim());
   if(blocks.length>1){const R=blocks.map(one);if(R.filter(full).length>1){
