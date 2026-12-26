@@ -372,27 +372,43 @@ openSheet(`<div class="row"><h2 class="grow">สลิปจาก LINE (${P.len
 $('#sh').querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>slipForm(P.find(x=>x.id===b.dataset.sl)))}
 /** ยอดที่พิมพ์กำกับสลิป เช่น "คุณเอ มัดจำ 890" ไม่นับเบอร์โทร ถ้ามีหลายยอดให้คนใส่เอง */
 function capAmt(t){const a=[...new Set([...String(t).replace(/0[ -]?[2-9](?:[ -]?\d){7,8}/g,' ').matchAll(/(?<![\d.,/])(\d{1,3}(?:,\d{3})+|\d{3,6})(?:\.\d{1,2})?(?![\d/])/g)].map(m=>num(m[0])))].filter(n=>n>=100&&!(n>=2560&&n<=2580)&&!(n>=2020&&n<=2040));return a.length===1?a[0]:0}
-function slipForm(x){let pick=null,kind=DEP;const cap=x.text||'',ct=tel((cap.match(/0[ -]?[2-9](?:[ -]?\d){7,8}/)||[''])[0]),amt=capAmt(cap);
+/** เดาจากข้อความกำกับว่าเป็นรายจ่ายหมวดไหน เดาไม่ได้ให้คนเลือกเอง */
+function capCat(t){return S.expenseCats.find(c=>!/^อื่น/.test(c)&&t.includes(c.trim()))||''}
+function slipForm(x){let pick=null,kind=DEP,way='',cat=capCat(x.text||'');const cap=x.text||'',ct=tel((cap.match(/0[ -]?[2-9](?:[ -]?\d){7,8}/)||[''])[0]),amt=capAmt(cap);
 const words=n=>bare(n).split(/\s+/).filter(w=>w.length>1),hit=b=>(ct&&ct===tel(b.phone)?9:0)+words(b.name).filter(w=>cap.includes(w)).length;
-openSheet(`<div class="row"><button type="button" class="btn" id="sk">‹ กลับ</button><h2 class="grow">สลิปนี้ของใคร</h2><button type="button" class="btn" data-x>ปิด</button></div>
+openSheet(`<div class="row"><button type="button" class="btn" id="sk">‹ กลับ</button><h2 class="grow">ตรวจสลิป</h2><button type="button" class="btn" data-x>ปิด</button></div>
 <div id="sim" class="card" style="margin-top:12px;text-align:center"><span class="mut">กำลังโหลดรูป…</span></div>${cap?`<p style="margin:0 0 6px"><b>ข้อความ:</b> ${esc(cap)}</p>`:''}<p class="mut" style="margin:0">ส่งโดย ${esc(x.by||'ไม่ทราบชื่อ')} · ${atT(x.at)}</p>
-<label for="sq">เลือกการจอง</label><input id="sq" type="search" placeholder="ค้นหาชื่อ เบอร์ หรือห้อง"><div id="sbl" class="card" style="margin-top:8px;max-height:300px;overflow:auto"></div>
+<h3 style="margin-top:16px">สลิปนี้คือ</h3><div class="seg" id="sway" style="margin-top:8px"></div>
+<form id="so" hidden><h3 style="margin-top:16px">จ่ายค่าอะไร</h3><div id="soc" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div><label for="son">รายละเอียด</label><input id="son" maxlength="500" value="${esc(cap.replace(/\s+/g,' ').trim())}" placeholder="เช่น ค่าไฟเดือนธันวาคม"><label for="soa">ยอดเงินในสลิป *</label><input id="soa" inputmode="decimal" required value="${amt||''}">
+<div class="g2"><div><label for="sod">วันที่โอน</label><input id="sod" type="date" required value="${esc(x.at.slice(0,10))}"></div><div><label for="som">ช่องทาง</label>${sel('som',METH,METH[0]).replace('id="f-som"','id="som"')}</div></div>
+<button class="btn p" id="sos" style="width:100%;min-height:54px;margin-top:14px">ยืนยันรายจ่าย</button></form>
+<div id="si" hidden><label for="sq" id="sql">เลือกการจอง</label><input id="sq" type="search" placeholder="ค้นหาชื่อ เบอร์ หรือห้อง"><div id="sbl" class="card" style="margin-top:8px;max-height:300px;overflow:auto"></div>
 <form id="sf" hidden><h3 id="sn"></h3><div class="seg" id="skd" style="margin-top:8px"></div><label for="sa">ยอดเงินในสลิป *</label><input id="sa" inputmode="decimal" required value="${amt||''}"><div class="seg" id="sqk" style="margin-top:8px"></div>
 <div class="g2"><div><label for="sd">วันที่โอน</label><input id="sd" type="date" required value="${esc(x.at.slice(0,10))}"></div><div><label for="sm2">ช่องทาง</label><select id="sm2">${METH.map(m=>`<option>${esc(m)}</option>`).join('')}</select></div></div>
-<button class="btn p" id="ss" style="width:100%;min-height:54px;margin-top:14px">ยืนยันรับเงิน</button></form>
+<button class="btn p" id="ss" style="width:100%;min-height:54px;margin-top:14px">ยืนยันรับเงิน</button></form></div>
 <button type="button" class="btn d" id="sx" style="width:100%;margin-top:14px">ไม่ใช่สลิป ลบออก</button>`);
 $('#sk').onclick=slipList;inboxCall('image',{id:x.id}).then(r=>{const n=$('#sim');if(n&&$('#sx'))n.innerHTML=/^image\/(jpeg|png|webp|gif)$/.test(r.mime)&&/^[A-Za-z0-9+/=]+$/.test(r.data)?`<img alt="รูปสลิป" src="data:${r.mime};base64,${r.data}" style="max-width:100%;max-height:60vh;border-radius:8px">`:'เปิดรูปนี้ไม่ได้'},e=>{const n=$('#sim');if(n)n.textContent=errMsg(e)});
 const left=b=>num(b.total)-paid(b);
-const drawL=()=>{const q=$('#sq').value.trim().toLowerCase(),A=S.bookings.filter(b=>b.status!==CX&&(q?[b.name,b.phone,roomsLabel(b)].some(v=>String(v||'').toLowerCase().includes(q)):hit(b)||left(b)>0&&b.checkOut>=addDays(today(),-3))).sort((a,b)=>hit(b)-hit(a)||(a.checkIn<b.checkIn?-1:1)).slice(0,30);
-$('#sbl').innerHTML=A.map(b=>`<button type="button" class="it" data-sb="${esc(b.id)}" ${b.id===pick?'style="background:var(--soft)"':''}><span class="grow"><b>${esc(b.name)}</b>${hit(b)?' <span class="tag ok">ชื่อหรือเบอร์ตรง</span>':''}<br><span class="mut">${esc(roomsLabel(b))} · ${thD(b.checkIn)}</span></span><span class="mut">ค้าง ${baht(Math.max(0,left(b)))}</span></button>`).join('')||'<div class="empty">ไม่พบการจอง</div>';
+const drawL=()=>{const q=$('#sq').value.trim().toLowerCase(),rf=way==='ref',A=S.bookings.filter(b=>(rf||b.status!==CX)&&(q?[b.name,b.phone,roomsLabel(b)].some(v=>String(v||'').toLowerCase().includes(q)):hit(b)||(rf?paid(b)>0:left(b)>0&&b.checkOut>=addDays(today(),-3)))).sort((a,b)=>hit(b)-hit(a)||(a.checkIn<b.checkIn?-1:1)).slice(0,30);
+$('#sbl').innerHTML=A.map(b=>`<button type="button" class="it" data-sb="${esc(b.id)}" ${b.id===pick?'style="background:var(--soft)"':''}><span class="grow"><b>${esc(b.name)}</b>${hit(b)?' <span class="tag ok">ชื่อหรือเบอร์ตรง</span>':''}<br><span class="mut">${esc(roomsLabel(b))} · ${thD(b.checkIn)}</span></span><span class="mut">${rf?'รับไว้ '+baht(paid(b)):'ค้าง '+baht(Math.max(0,left(b)))}</span></button>`).join('')||'<div class="empty">ไม่พบการจอง</div>';
 $('#sbl').querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>{pick=b.dataset.sb;drawL();drawF()})};
 const drawK=()=>{$('#skd').innerHTML=[DEP,PAY].map(k=>`<button type="button" class="btn ${k===kind?'on':''}" data-k="${k}">${k}</button>`).join('');$('#skd').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;drawK()})};
-const drawF=()=>{const b=S.bookings.find(y=>y.id===pick);if(!b)return;$('#sf').hidden=false;$('#sn').textContent='รับเงินจาก '+b.name;const p=paid(b),dd=num(b.depositDue);kind=dd>0&&p>=dd?PAY:DEP;drawK();
+const drawF=()=>{const b=S.bookings.find(y=>y.id===pick);if(!b)return;$('#sf').hidden=false;const rf=way==='ref';$('#sn').textContent=(rf?'คืนเงินให้ ':'รับเงินจาก ')+b.name;$('#ss').textContent=rf?'ยืนยันคืนเงิน':'ยืนยันรับเงิน';$('#skd').style.display=$('#sqk').style.display=rf?'none':'';if(rf){kind=REF;$('#sf').scrollIntoView({block:'nearest'});return}const p=paid(b),dd=num(b.depositDue);kind=dd>0&&p>=dd?PAY:DEP;drawK();
 const Q=[];if(dd-p>0)Q.push(['มัดจำ 50% = '+baht(dd-p),dd-p,DEP]);if(left(b)>0)Q.push(['ทั้งหมด = '+baht(left(b)),left(b),p>0?PAY:kind]);
 $('#sqk').innerHTML=Q.map((k,i)=>`<button type="button" class="btn" data-q="${i}">${k[0]}</button>`).join('');$('#sqk').querySelectorAll('[data-q]').forEach(k=>k.onclick=()=>{const z=Q[+k.dataset.q];$('#sa').value=z[1];kind=z[2];drawK()});$('#sf').scrollIntoView({block:'nearest'})};
-$('#sq').oninput=drawL;drawL();
+$('#sq').oninput=drawL;
+const drawW=()=>{$('#sway').innerHTML=[['in','เงินเข้า ลูกค้าโอนมา'],['out','เงินออก เราจ่ายเอง']].map(([k,t])=>`<button type="button" class="btn ${k===way||k==='out'&&way==='ref'?'on':''}" data-w="${k}">${t}</button>`).join('');
+$('#sway').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{way=b.dataset.w;pick=null;drawW()});
+$('#so').hidden=way!=='out';$('#si').hidden=way!=='in'&&way!=='ref';$('#sf').hidden=true;$('#sql').textContent=way==='ref'?'คืนเงินให้การจองไหน':'เลือกการจอง';
+$('#soc').innerHTML=[...S.expenseCats,REF].map(c=>`<button type="button" class="btn ${c===cat?'on':''}" ${c===cat?'style="background:var(--soft);border-color:currentColor"':''} data-c="${esc(c)}">${esc(c)}</button>`).join('');
+$('#soc').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(b.dataset.c===REF){way='ref';pick=null}else cat=b.dataset.c;drawW()});if(way==='in'||way==='ref')drawL()};
+if(cat&&!S.bookings.some(hit))way='out';drawW();
+$('#so').onsubmit=async ev=>{ev.preventDefault();const b=$('#sos'),a=num($('#soa').value),d=$('#sod').value,note=$('#son').value.trim();if(!cat){toast('เลือกก่อนว่าจ่ายค่าอะไร');return}if(!(a>0)){toast('ใส่ยอดเงินในสลิป');return}
+if(/^อื่น/.test(cat)&&!note){toast('ใส่รายละเอียดว่าจ่ายค่าอะไร');$('#son').focus();return}
+const k=a+d;if(b.dataset.ok!==k&&S.entries.some(e=>e.type===TOUT&&e.date===d&&num(e.amount)===a)){b.dataset.ok=k;b.textContent='มีรายจ่ายยอดนี้ในวันเดียวกันแล้ว แตะอีกครั้งถ้าเป็นคนละรายการ';return}
+busyBtn(b,'กำลังบันทึก…');try{await inboxDo('expense',{id:x.id,cat,note,amount:a,date:d,method:$('#som').value});toast('บันทึกรายจ่ายแล้ว');slipList()}catch(e){toast(errMsg(e));busyBtn(b)}};
 $('#sf').onsubmit=async ev=>{ev.preventDefault();const a=num($('#sa').value);if(!(a>0)){toast('ใส่ยอดเงินในสลิป');return}const b=$('#ss');busyBtn(b,'กำลังบันทึก…');
-try{await inboxDo('pay',{id:x.id,bookingId:pick,kind,amount:a,date:$('#sd').value,method:$('#sm2').value});toast('บันทึกรับเงินแล้ว');slipList()}catch(e){toast(errMsg(e));busyBtn(b)}};
+try{await inboxDo('pay',{id:x.id,bookingId:pick,kind,amount:a,date:$('#sd').value,method:$('#sm2').value});toast(way==='ref'?'บันทึกคืนเงินแล้ว':'บันทึกรับเงินแล้ว');slipList()}catch(e){toast(errMsg(e));busyBtn(b)}};
 const sx=$('#sx');sx.onclick=async()=>{if(sx.dataset.ok!=='1'){sx.dataset.ok='1';sx.textContent='แตะอีกครั้งเพื่อลบออก';return}busyBtn(sx,'กำลังลบ…');try{await inboxDo('skip',{id:x.id});slipList()}catch(e){toast(errMsg(e));busyBtn(sx)}}}
 
 /* ---------- วางข้อความจาก LINE (ตัวอ่านอยู่ใน parse.js ทำงานในเครื่อง ไม่ส่งข้อความออกไปไหน) ---------- */
