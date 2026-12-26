@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Guitar House">
 <title>Guitar House หลังบ้าน</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE: calm, practical front-desk book for a small family guesthouse; big touch targets, Thai first.
    IDEA: the counter ledger of a guitar-themed house: rosewood cover, spruce-coloured pages.
@@ -67,6 +67,7 @@ nav a.on{color:var(--pri);font-weight:600}nav svg{width:24px;height:24px}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:20;display:none;max-width:90vw;font-size:15px}
 .empty{padding:14px 0;color:var(--mut);text-align:center}
 .warnbox{background:light-dark(#fde7c4,#4a3616);border-radius:10px;padding:8px 10px;font-size:14px;margin-top:8px}
+#sync{max-width:640px;margin:0 auto;padding:10px 14px 0}#sync .btn{margin-left:auto;flex:none}
 .who{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.who .on{background:var(--pri);color:var(--priInk);border-color:transparent}
 .rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .rc{font:inherit;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:11px;padding:8px 10px;min-height:56px;cursor:pointer;line-height:1.35}
@@ -89,10 +90,11 @@ a{color:var(--pri)}
 <body>
 <header><div class="hd">
 <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#e2a43a"/><circle cx="20" cy="20" r="13" fill="#5a3320"/><circle cx="20" cy="20" r="9" fill="#120a06"/><g stroke="#f3e2c6" stroke-width="1"><path d="M15 2v36M18.3 2v36M21.7 2v36M25 2v36"/></g></svg>
-<div><h1>Guitar House</h1><small>ระบบหลังบ้าน @Banhip</small></div>
+<div><h1>Guitar House</h1><small id="sub">ระบบหลังบ้าน @Banhip</small></div>
 <button class="role" id="role" hidden></button></div></header>
 <div class="demo" id="demo" hidden>ตัวอย่างหน้าตา v3 · รายการชื่อ "ตัวอย่าง" เป็นข้อมูลสมมติ ข้อมูลที่กรอกจะหายเมื่อปิดหน้า</div>
 <div id="inst" hidden></div>
+<div id="sync" role="status" hidden></div>
 <main id="main"><div class="card">กำลังโหลด…</div></main>
 <nav id="nav"></nav>
 <div id="ov"></div><div id="sh" role="dialog" aria-modal="true"></div><div id="toast" role="status"></div>
@@ -163,12 +165,39 @@ async function toB64(blob){const b=await new Promise((ok,no)=>{const r=new FileR
 async function prepSlip(f){if(!f||!f.size)return null;if(f.size>8e6&&!f.type.startsWith('image/'))throw new Error('ไฟล์ใหญ่เกิน 8 MB');let blob=f;
 if(f.type.startsWith('image/')){try{const bm=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82))||f}catch(e){blob=f}}
 return LIVE?{data:await toB64(blob),mime:blob.type||'image/jpeg'}:{blob}}
-async function api(a,p){const r=LIVE?await gs('api',a,CRED,p||null):await DEMO.api(a,CRED,p);Object.assign(S,r);render();return r}
+/* ---------- เปิดแอปแล้วเห็นข้อมูลที่จำไว้ทันที แล้วค่อยดึงของล่าสุดมาแทน ----------
+   fresh=false คือยังแสดงข้อมูลที่จำไว้ การแก้ของเดิมต้องรอข้อมูลล่าสุดก่อนเสมอ เลขบัตร/พาสปอร์ตไม่เก็บลงเครื่อง */
+const KEEP='gh_data',KEEP_DAYS=7,BADPIN='ชื่อหรือ PIN ไม่ถูกต้อง';
+let fresh=false,synced=0,wok=0,refP=null,openB='';
+const noId=b=>{const c={...b};delete c.idno;return c};
+const snap=()=>({me:S.me,rooms:S.rooms,incomeCats:S.incomeCats,expenseCats:S.expenseCats,bookings:S.bookings,entries:S.entries,sheetUrl:S.sheetUrl});
+function keep(){if(LIVE)store.set(KEEP,JSON.stringify({at:synced,d:{...snap(),bookings:S.bookings.map(noId)}}))}
+function recall(name){try{const c=JSON.parse(store.get(KEEP)||'null');if(!c)return;if(c.d.me.name!==name||Date.now()-c.at>KEEP_DAYS*864e5){store.del(KEEP);return}Object.assign(S,c.d);synced=c.at}catch(e){store.del(KEEP)}}
+function when(){const d=new Date(synced),t=pad(d.getHours())+':'+pad(d.getMinutes())+' น.';return d.toDateString()===new Date().toDateString()?t:d.getDate()+' '+TM[d.getMonth()]+' '+t}
+function drawSync(st,msg){$('#sub').textContent=st==='load'&&S.me?'กำลังอัปเดต… ข้อมูลเมื่อ '+when():'ระบบหลังบ้าน @Banhip';const n=$('#sync');n.hidden=st!=='err'||!S.me;if(n.hidden){n.innerHTML='';return}
+n.innerHTML=`<div class="warnbox row"><span>ยังไม่ได้ข้อมูลล่าสุด นี่คือข้อมูลเมื่อ ${when()}<br>${esc(msg)}</span><button class="btn" id="sy">ลองใหม่</button></div>`;$('#sy').onclick=()=>refresh().catch(()=>{})}
+/** ดึงข้อมูลล่าสุด ถ้ากำลังดึงอยู่แล้วใช้รอบเดียวกัน */
+function refresh(){if(refP)return refP;drawSync('load');const c=CRED,p=refP=api('state').then(r=>{if(CRED===c)drawSync();return r},e=>{if(CRED===c)drawSync('err',errMsg(e));throw e}).finally(()=>{if(refP===p)refP=null});return p}
+const sure=()=>fresh?Promise.resolve():refresh();
+/** วาดหน้าใหม่โดยไม่ทำให้ช่องค้นหาที่กำลังพิมพ์หลุด */
+function redraw(){const a=document.activeElement,q=a&&a.id==='bq'?[a.selectionStart,a.selectionEnd]:null;render();if(q){const n=$('#bq');if(n){n.focus();n.setSelectionRange(...q)}}}
+async function api(a,p){const w=a!=='state',c=CRED,g=wok;
+if(w&&!fresh&&(p?.id||p?.bookingId)){const id=p.bookingId||p.id,one=()=>JSON.stringify(noId([...S.bookings,...S.entries].find(x=>x.id===id||(x.payments||[]).some(y=>y.id===id)))),was=one();await sure();if(one()!==was)throw new Error('รายการนี้เพิ่งถูกแก้จากเครื่องอื่น ตรวจอีกครั้งแล้วค่อยกด')}
+let r;try{r=LIVE?await gs('api',a,c,p||null):await DEMO.api(a,c,p)}catch(e){
+// PIN ถูกเปลี่ยนหรือชื่อถูกปิด: ออกจากระบบและลบข้อมูลที่จำไว้ ไม่ส่ง PIN เก่าซ้ำจนชื่อถูกล็อก
+if(e.message===BADPIN&&CRED===c&&store.get('gh_cred')){closeSheet();logout();pick=c.name;render();const m='PIN นี้ใช้ไม่ได้แล้ว ใส่ PIN ใหม่เพื่อเข้าต่อ';toast(m);throw new Error(m)}throw e}
+if(CRED!==c||(!w&&g!==wok))return r; // ออกจากระบบไปแล้ว หรือมีการบันทึกที่ใหม่กว่าระหว่างรอ
+if(w)wok++;const old=S.me?JSON.stringify(snap()):'',ob=openB&&$('#sh').classList.contains('on')?S.bookings.find(b=>b.id===openB):null;
+Object.assign(S,r);fresh=true;synced=Date.now();keep();if(JSON.stringify(snap())!==old)redraw();
+if(!w&&ob)reDetail(ob);if(w)drawSync();return r}
+/** หน้ารายละเอียดเปิดค้างอยู่ตอนข้อมูลใหม่มาถึง: ถ้ารายการเปลี่ยนให้วาดใหม่ ถ้าไม่เปลี่ยนอย่าทับสิ่งที่กำลังกรอก */
+function reDetail(ob){const nb=S.bookings.find(b=>b.id===ob.id);if(JSON.stringify(nb)===JSON.stringify(ob))return;const same=nb&&JSON.stringify(noId(nb))===JSON.stringify(noId(ob));
+if(same&&($('#pf')?.dataset.dirty||$('#sh button:disabled')))return;const y=$('#sh').scrollTop;bookingDetail(ob.id);if(same)$('#sh').scrollTop=y;else toast(nb?'รายการนี้มีข้อมูลใหม่ อัปเดตให้แล้ว':'รายการนี้ถูกลบไปแล้ว')}
 const errMsg=e=>e?.message||String(e);
 
 /* ---------- ปุ่มติดตั้งแอป ---------- */
 const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),AND=/Android/.test(UA),INLINE=/\bLine\//i.test(UA),INAPP=INLINE||/FBAN|FBAV|FB_IAB|Instagram|Messenger/.test(UA);
-const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 let instEv=null;
 function drawInst(){const n=$('#inst'),show=!isApp()&&(instEv||((IOS||AND)&&store.get('gh_inst')!=='done'))&&(!S.me||(S.tab==='home'&&store.get('gh_inst')!=='later'));
@@ -205,12 +234,16 @@ function render(){renderNav();drawInst();if(!S.me){$('#main').innerHTML=vLogin()
 function bRow(b){const p=paid(b),t=num(b.total);const due=b.status!==CX&&t>0&&p<t;return `<button class="it" data-b="${esc(b.id)}"><span class="rm">${esc(rmShort(b))}</span><span class="grow"><b>${esc(b.name)}</b><br><span class="mut">${esc(roomsLabel(b))}<br>${thD(b.checkIn)} → ${thD(b.checkOut)} · ${nights(b)} คืน</span></span><span style="text-align:right"><span class="tag ${STC[b.status]||''}">${esc(b.status)}</span><br><span class="mut">${t?(due?'ค้าง '+baht(t-p):'ชำระครบ'):(p?'รับแล้ว '+baht(p):'ยังไม่รับเงิน')}</span></span></button>`}
 const list=(a,e)=>a.length?a.map(bRow).join(''):`<div class="empty">${e}</div>`;
 let pick='';
-function vLogin(){return `<div class="card"><h2>เข้าสู่ระบบ</h2><p class="mut">เลือกชื่อของคุณ แล้วใส่ PIN ที่ได้รับจากเจ้าของ</p><div class="who" style="margin:12px 0">${S.users.map(n=>`<button class="btn ${pick===n?'on':''}" data-u="${esc(n)}">${esc(n)}</button>`).join('')||'<span class="mut">กำลังเชื่อมต่อระบบ… ครั้งแรกอาจใช้เวลา 5–10 วินาที</span>'}</div>
+const vWho=()=>S.users.map(n=>`<button class="btn ${pick===n?'on':''}" data-u="${esc(n)}">${esc(n)}</button>`).join('');
+function vLogin(){return `<div class="card"><h2>เข้าสู่ระบบ</h2><p class="mut">เลือกชื่อของคุณ แล้วใส่ PIN ที่ได้รับจากเจ้าของ</p><div class="who" id="who" style="margin:12px 0">${vWho()}</div>
 <form id="lf"><label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" ${LIVE?'required':''} placeholder="${LIVE?'':'โหมดตัวอย่าง: เว้นว่างได้'}"><button class="btn p" style="width:100%;margin-top:14px" id="lb">เข้าสู่ระบบ</button></form>
 ${LIVE?'':'<p class="mut">ลองเลือก "บาส" เพื่อดูหน้าจอของพนักงาน และเลือกชื่ออื่นเพื่อดูหน้าจอผู้ดูแล</p>'}</div>`}
-function bindLogin(){$('#main').querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>{pick=x.dataset.u;$('#main').querySelectorAll('[data-u]').forEach(y=>y.classList.toggle('on',y===x));$('#pin').focus()});
-$('#lf').onsubmit=async ev=>{ev.preventDefault();if(!pick){toast('เลือกชื่อก่อน');return}const b=$('#lb');b.disabled=true;CRED={name:pick,pin:$('#pin').value.trim()};
-try{await api('state');try{localStorage.setItem('gh_cred',JSON.stringify(CRED))}catch(e){}location.hash='home'}catch(e){CRED=null;toast(errMsg(e));b.disabled=false}}}
+const bindWho=()=>$('#main').querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>{pick=x.dataset.u;$('#main').querySelectorAll('[data-u]').forEach(y=>y.classList.toggle('on',y===x));$('#pin').focus()});
+/** รายชื่อขึ้นจากที่จำไว้ก่อน แล้วเทียบกับระบบ เปลี่ยนเฉพาะปุ่มชื่อ ไม่ล้าง PIN ที่กำลังพิมพ์ */
+async function loadUsers(){try{const u=await gs('userList');store.set('gh_users',JSON.stringify(u));if(JSON.stringify(u)===JSON.stringify(S.users))return;S.users=u;const w=$('#who');if(w){if(!u.includes(pick))pick='';w.innerHTML=vWho();bindWho()}}catch(e){if(!S.me)toast(errMsg(e))}}
+function bindLogin(){bindWho();
+$('#lf').onsubmit=async ev=>{ev.preventDefault();if(!pick){toast('เลือกชื่อก่อน');return}const b=$('#lb');busyBtn(b,'กำลังเข้าสู่ระบบ…');CRED={name:pick,pin:$('#pin').value.trim()};
+try{await api('state');try{localStorage.setItem('gh_cred',JSON.stringify(CRED))}catch(e){}location.hash='home'}catch(e){CRED=null;toast(errMsg(e));busyBtn(b)}}}
 function dayInfo(d){const A=S.bookings.filter(b=>b.status!==CX);const nx=addDays(d,1);
 const busy=u=>clash([u],d,nx,'').length>0;
 return{arr:A.filter(b=>b.checkIn===d),dep:A.filter(b=>b.checkOut===d),stay:A.filter(b=>b.checkIn<d&&b.checkOut>d),free:ROOMS.filter(r=>!busy(r.id)),kr:!busy('KR')}}
@@ -286,8 +319,8 @@ return `<h2 style="margin-bottom:10px">สรุป ${TMF[mo-1]} ${y+543}</h2><l
 ${S.sheetUrl&&safeUrl(S.sheetUrl)?`<p style="text-align:center"><a class="btn" href="${esc(S.sheetUrl)}" target="_blank" rel="noopener">เปิด Google Sheet</a></p><p class="mut">แก้รายชื่อห้อง หมวดรายรับรายจ่าย และ PIN ได้ในแท็บ Rooms, Categories, Users ของชีท</p>`:''}`}
 
 /* ---------- sheets (bottom panels) ---------- */
-function openSheet(h){const s=$('#sh');s.innerHTML=h;s.classList.add('on');$('#ov').classList.add('on');s.scrollTop=0}
-function closeSheet(){$('#sh').classList.remove('on');$('#ov').classList.remove('on')}
+function openSheet(h){openB='';const s=$('#sh');s.innerHTML=h;s.classList.add('on');$('#ov').classList.add('on');s.scrollTop=0}
+function closeSheet(){openB='';$('#sh').classList.remove('on');$('#ov').classList.remove('on')}
 $('#ov').onclick=closeSheet;$('#sh').addEventListener('click',ev=>{if(ev.target.closest('[data-x]'))closeSheet()});
 const sel=(n,arr,v)=>`<select name="${n}" id="f-${n}">${arr.map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(x)||'— ไม่ระบุ —'}</option>`).join('')}</select>`;
 const slipIn=()=>`<label for="f-slip">แนบสลิป / ใบเสร็จ (ถ้ามี)</label><input type="file" name="slip" id="f-slip" accept="image/*,application/pdf">`;
@@ -410,8 +443,9 @@ ${b.status===CX?'<div class="warnbox">กติกาคืนมัดจำเ
 <div class="g2"><div><label for="f-amount">จำนวนเงิน *</label><input name="amount" id="f-amount" inputmode="decimal" required value="${p<dd?esc(dd-p):t>p?esc(t-p):''}"></div><div><label for="f-date">วันที่</label><input name="date" id="f-date" type="date" value="${today()}"></div></div>
 <label for="f-method">ช่องทาง</label>${sel('method',METH,METH[0])}${slipIn()}<button class="btn p" style="width:100%;margin-top:12px" id="ps">บันทึกการชำระ</button></form>
 ${isAdmin()?'<button class="btn d" id="db" style="width:100%;margin-top:6px">ลบการจองนี้</button>':''}`);
+openB=id;$('#pf').addEventListener('input',()=>{$('#pf').dataset.dirty='1'});
 const sh=$('#sh');sh.querySelectorAll('[data-pk]').forEach(x=>x.onclick=()=>{sh.querySelectorAll('[data-pk]').forEach(y=>y.classList.toggle('on',y===x));$('#pf').kind.value=x.dataset.pk});
-$('#eb').onclick=()=>bookingForm(b);
+$('#eb').onclick=async()=>{if(!fresh){busyBtn($('#eb'),'กำลังดึงข้อมูลล่าสุด…');try{await sure()}catch(e){toast(errMsg(e));const x=$('#eb');if(x)busyBtn(x);return}if(openB!==id)return}const x=S.bookings.find(y=>y.id===id);x?bookingForm(x):closeSheet()};
 sh.querySelectorAll('[data-st]').forEach(x=>x.onclick=async()=>{if(x.dataset.st===CX&&x.dataset.ok!=='1'){x.dataset.ok='1';x.textContent='แตะอีกครั้งเพื่อยืนยัน';return}busyBtn(x,'กำลังบันทึก…');try{await api('setStatus',{id:b.id,status:x.dataset.st});toast('อัปเดตสถานะแล้ว');x.dataset.st===CX?bookingDetail(b.id):closeSheet()}catch(e){toast(errMsg(e));busyBtn(x)}});
 sh.querySelectorAll('[data-dp]').forEach(x=>x.onclick=async()=>{if(x.dataset.ok!=='1'){x.dataset.ok='1';x.textContent='ยืนยัน';return}try{await api('delPayment',{id:x.dataset.dp});bookingDetail(b.id)}catch(e){toast(errMsg(e))}});
 const dbn=$('#db');if(dbn)dbn.onclick=async()=>{if(dbn.dataset.ok!=='1'){dbn.dataset.ok='1';dbn.textContent='แตะอีกครั้งเพื่อยืนยันการลบ';return}try{await api('delBooking',{id:b.id});toast('ลบแล้ว');closeSheet()}catch(e){toast(errMsg(e))}};
@@ -428,7 +462,7 @@ ${own?`<button class="btn p" style="width:100%;margin-top:14px" id="es">บั�
 const f=$('#ef');f.onsubmit=async ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(f));if(!(num(d.amount)>0)){toast('ใส่จำนวนเงิน');return}const s=$('#es');busyBtn(s,'กำลังบันทึก…');
 try{await api('saveEntry',{id:n?'':e.id,e:{type:e.type,date:d.date,amount:num(d.amount),cat:d.cat,method:d.method,note:d.note.trim()},slip:await prepSlip(f.slip?.files?.[0])});toast('บันทึกแล้ว');closeSheet()}catch(er){toast(errMsg(er));busyBtn(s)}};
 const del=$('#ed');if(del)del.onclick=async()=>{if(del.dataset.ok!=='1'){del.dataset.ok='1';del.textContent='แตะอีกครั้งเพื่อยืนยันการลบ';return}try{await api('delEntry',{id:e.id});toast('ลบแล้ว');closeSheet()}catch(er){toast(errMsg(er))}}}
-function bindRows(root){root.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>bookingDetail(x.dataset.b));root.querySelectorAll('[data-e]').forEach(x=>x.onclick=()=>{const e=S.entries.find(q=>q.id===x.dataset.e);if(e)entryForm(e.type,e)})}
+function bindRows(root){root.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>bookingDetail(x.dataset.b));root.querySelectorAll('[data-e]').forEach(x=>x.onclick=async()=>{if(!fresh){toast('กำลังดึงข้อมูลล่าสุด…');try{await sure()}catch(e){toast(errMsg(e));return}if(!S.me||$('#sh').classList.contains('on'))return}const e=S.entries.find(q=>q.id===x.dataset.e);if(e)entryForm(e.type,e)})}
 function bindView(){const m=$('#main');bindRows(m);
 m.querySelectorAll('#lnb').forEach(x=>x.onclick=()=>pasteForm(''));
 m.querySelectorAll('#nb').forEach(x=>x.onclick=()=>bookingForm(S.tab==='cal'?{checkIn:S.cd,checkOut:addDays(S.cd,1)}:undefined,true));
@@ -437,16 +471,22 @@ m.querySelectorAll('[data-mv]').forEach(x=>x.onclick=()=>{const [y,mo]=S.cm.spli
 const bq=$('#bq');if(bq){bq.oninput=()=>{S.bq=bq.value;fillBL()};fillBL()}
 m.querySelectorAll('[data-bf]').forEach(x=>x.onclick=()=>{S.bf=x.dataset.bf;m.querySelectorAll('[data-bf]').forEach(y=>y.classList.toggle('on',y===x));fillBL()});
 const mm=$('#mm');if(mm)mm.onchange=()=>{if(mm.value){S.mm=mm.value;render()}};const sm=$('#sm');if(sm)sm.onchange=()=>{if(sm.value){S.sm=sm.value;render()}};
-const rf=$('#rf');if(rf)rf.onclick=()=>api('state').then(()=>toast('อัปเดตแล้ว'),e=>toast(errMsg(e)));
+const rf=$('#rf');if(rf)rf.onclick=()=>refresh().then(()=>toast('อัปเดตแล้ว'),e=>toast(errMsg(e)));
 const lo=$('#lo');if(lo)lo.onclick=logout;
-const xp=$('#xp');if(xp)xp.onclick=async()=>{busyBtn(xp,'กำลังสร้าง…');try{const L=monthData(S.sm);await api('exportMonth',{month:S.sm,rows:L.map(x=>[x.date,x.type,x.cat,x.desc,x.method,x.type===TIN?x.amount:'',x.type===TOUT?x.amount:'',x.by])});toast('สร้างแท็บ สรุป '+S.sm+' แล้ว')}catch(e){toast(errMsg(e))}busyBtn(xp)}}
-function logout(){CRED=null;S.me=null;pick='';try{localStorage.removeItem('gh_cred')}catch(e){}location.hash='';render()}
+const xp=$('#xp');if(xp)xp.onclick=async()=>{busyBtn(xp,'กำลังสร้าง…');try{await sure();const L=monthData(S.sm);await api('exportMonth',{month:S.sm,rows:L.map(x=>[x.date,x.type,x.cat,x.desc,x.method,x.type===TIN?x.amount:'',x.type===TOUT?x.amount:'',x.by])});toast('สร้างแท็บ สรุป '+S.sm+' แล้ว')}catch(e){toast(errMsg(e))}busyBtn(xp)}}
+function logout(){CRED=null;S.me=null;pick='';fresh=false;refP=null;store.del('gh_cred');store.del(KEEP);drawSync();location.hash='';render();if(LIVE)loadUsers()}
 $('#role').onclick=()=>{if(S.me&&S.tab!=='home')location.hash='home'};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.me&&!$('#sh').classList.contains('on'))api('state').catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.me&&!$('#sh').classList.contains('on'))refresh().catch(()=>{})});
 $('#demo').hidden=LIVE;
 drawInst();
-(async()=>{try{S.users=LIVE?await gs('userList'):await DEMO.users()}catch(e){toast(errMsg(e))}
-try{const c=JSON.parse(localStorage.getItem('gh_cred')||'null');if(c&&c.name){CRED=c;await api('state');route();return}}catch(e){CRED=null}render()})();
+(async()=>{S.users=await DEMO.users();
+if(LIVE)try{const u=JSON.parse(store.get('gh_users')||'null');if(Array.isArray(u)&&u.length)S.users=u}catch(e){}
+let c=null;try{c=JSON.parse(store.get('gh_cred')||'null')}catch(e){}
+if(!c||!c.name){render();if(LIVE)loadUsers();return}
+CRED=c;recall(c.name);if(S.me)route();
+const go=async()=>{if(!S.me)$('#main').innerHTML='<div class="card">กำลังโหลดข้อมูลครั้งแรก…</div>';
+try{const had=!!S.me;await refresh();if(!had&&S.me)route()}catch(e){if(S.me||!CRED)return; // มีข้อมูลเดิมแสดงอยู่ หรือถูกพาไปหน้าเข้าสู่ระบบแล้ว
+$('#main').innerHTML=`<div class="card"><h2>เชื่อมต่อระบบไม่ได้</h2><p class="mut">${esc(errMsg(e))}</p><button class="btn p" id="gr" style="width:100%">ลองใหม่</button><button class="btn" id="gl" style="width:100%;margin-top:8px">เข้าสู่ระบบใหม่</button></div>`;$('#gr').onclick=go;$('#gl').onclick=logout}};go()})();
 }
 </script>
 </body>
