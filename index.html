@@ -243,7 +243,7 @@ const busy=u=>clash([u],d,addDays(d,1),'').length>0,free=ROOMS.filter(r=>!busy(r
 const board=HOUSES.map(h=>`<div style="margin-top:8px"><span class="mut">${esc(h)}</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:3px">${ROOMS.filter(r=>r.house===h).map(r=>`<span class="tag ${busy(r.id)?'cx':'ok'}" style="font-size:14px">${r.id}</span>`).join('')}${h==='บ้านริมน้ำ'?`<span class="tag ${busy('KR')?'cx':'ok'}" style="font-size:14px">คาราโอเกะ</span>`:''}</div></div>`).join('');
 return `<p class="mut" style="margin:0 0 10px">วันนี้ ${thD(d)} · สวัสดีคุณ${esc(S.me.name)}</p>
 <div class="big"><button class="btn p" id="nb">+ จองใหม่</button><button class="btn" data-ne="${TOUT}">+ รายจ่าย</button></div>
-<button class="btn" id="pb" style="width:100%;min-height:54px;margin-bottom:14px">วางข้อความจาก LINE</button>
+<button class="btn" id="lnb" style="width:100%;min-height:54px;margin-bottom:14px">วางข้อความจาก LINE</button>
 ${alerts()}
 <div class="card"><h3>ห้องว่างคืนนี้ ${free.length}/${ROOMS.length} ห้อง</h3>${board}<p class="mut" style="margin:8px 0 0">สีเขียว = ว่าง · สีแดง = มีแขก</p></div>
 <div class="card"><h3>เช็คอินวันนี้ (${ci.length})</h3>${list(ci,'ไม่มีแขกเข้าวันนี้')}</div>
@@ -254,7 +254,7 @@ ${late.length?`<div class="card"><h3>เลยวันเข้าพักแ�
 <div class="card"><h3>มัดจำยังไม่ครบ 50% (${nodep.length})</h3>${list(nodep,'รับมัดจำครบทุกการจองแล้ว')}</div>
 <p class="mut" style="text-align:center"><button class="btn" id="rf">รีเฟรชข้อมูล</button> <button class="btn" id="lo">ออกจากระบบ</button></p>`}
 function vBookings(){return `<div class="row" style="margin-bottom:10px"><h2 class="grow">การจอง</h2><button class="btn p" id="nb">+ จองใหม่</button></div>
-<button class="btn" id="pb" style="width:100%;min-height:54px;margin-bottom:14px">วางข้อความจาก LINE</button>
+<button class="btn" id="lnb" style="width:100%;min-height:54px;margin-bottom:14px">วางข้อความจาก LINE</button>
 <input id="bq" type="search" placeholder="ค้นหาชื่อ เบอร์โทร หรือห้อง" value="${esc(S.bq)}" aria-label="ค้นหา">
 <div class="chips" style="margin:10px 0">${[['all','ทั้งหมด'],[BK,BK],[IN,IN],[OUT,OUT],[CX,CX]].map(([k,l])=>`<button class="btn ${S.bf===k?'on':''}" data-bf="${esc(k)}">${esc(l)}</button>`).join('')}</div><div class="card" id="bl"></div>`}
 function fillBL(){const q=S.bq.trim().toLowerCase();const a=S.bookings.filter(b=>(S.bf==='all'||b.status===S.bf)&&(!q||[b.name,b.phone,roomsLabel(b)].some(x=>String(x||'').toLowerCase().includes(q)))).sort((x,y)=>String(y.checkIn||'').localeCompare(String(x.checkIn||'')));const el=$('#bl');if(el){el.innerHTML=list(a,'ไม่พบการจอง');bindRows(el)}}
@@ -313,7 +313,7 @@ const bare=n=>String(n||'').replace(/^(คุณ|นางสาว|นาย|�
 const over=(m,b)=>m.b.checkIn<b.checkOut&&(m.b.checkOut||addDays(m.b.checkIn,1))>b.checkIn;
 const sameBk=m=>S.bookings.filter(b=>b.status!==CX&&b.status!==OUT&&((m.b.phone&&tel(m.b.phone)===tel(b.phone))||(m.b.name&&bare(m.b.name)===bare(b.name)))&&(!m.b.checkIn||(m.cal?over(m,b)&&unitsOf(b).some(u=>unitsOf(m.b).includes(u)):m.b.checkIn===b.checkIn)));
 function openMsg(m,done){m.old=sameBk(m);const b={...m.b,checkIn:m.b.checkIn||'',checkOut:m.b.checkOut||''};bookingForm(b,true,m,done);
-$('#sh').querySelectorAll('[data-ob]').forEach(x=>x.onclick=()=>{bookingDetail(x.dataset.ob);const a=$('#pf')?.amount;if(a&&m.b._dep){a.value=m.b._dep;if(m.b._depDate)$('#pf').date.value=m.b._depDate;$('#pf').scrollIntoView()}})}
+$('#sh').querySelectorAll('[data-ob]').forEach(x=>x.onclick=()=>{bookingDetail(x.dataset.ob);const a=$('#pf')?.amount;if(a&&m.b._dep){a.value=m.b._dep;if(m.b._depDate)$('#pf').date.value=m.b._depDate;$('#pf').dataset.dirty='1';$('#pf').scrollIntoView()}})}
 /** เรื่องที่ต้องให้คนดูก่อนบันทึก: ห้องชน และราคาเหมาที่ฟอร์มคิดแยกห้อง */
 function msgIssues(m){const b=m.b,us=unitsOf(b),L=[],hit=new Set();for(const u of us)for(const x of clash([u],b.checkIn,b.checkOut,''))hit.add((u==='KR'?'คาราโอเกะ':u)+' ไม่ว่าง ชนกับการจองของ '+x.name);
 if(hit.size)L.push(...hit,b.mode==='whole'?'จึงยังไม่ได้เลือกหลังให้':'จึงไม่ได้เลือกห้องที่ไม่ว่างให้');
@@ -430,7 +430,7 @@ try{await api('saveEntry',{id:n?'':e.id,e:{type:e.type,date:d.date,amount:num(d.
 const del=$('#ed');if(del)del.onclick=async()=>{if(del.dataset.ok!=='1'){del.dataset.ok='1';del.textContent='แตะอีกครั้งเพื่อยืนยันการลบ';return}try{await api('delEntry',{id:e.id});toast('ลบแล้ว');closeSheet()}catch(er){toast(errMsg(er))}}}
 function bindRows(root){root.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>bookingDetail(x.dataset.b));root.querySelectorAll('[data-e]').forEach(x=>x.onclick=()=>{const e=S.entries.find(q=>q.id===x.dataset.e);if(e)entryForm(e.type,e)})}
 function bindView(){const m=$('#main');bindRows(m);
-m.querySelectorAll('#pb').forEach(x=>x.onclick=()=>pasteForm(''));
+m.querySelectorAll('#lnb').forEach(x=>x.onclick=()=>pasteForm(''));
 m.querySelectorAll('#nb').forEach(x=>x.onclick=()=>bookingForm(S.tab==='cal'?{checkIn:S.cd,checkOut:addDays(S.cd,1)}:undefined,true));
 m.querySelectorAll('[data-cd]').forEach(x=>x.onclick=()=>{S.cd=x.dataset.cd;render()});
 m.querySelectorAll('[data-mv]').forEach(x=>x.onclick=()=>{const [y,mo]=S.cm.split('-').map(Number),t=new Date(Date.UTC(y,mo-1+ +x.dataset.mv,1));S.cm=t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1);S.cd='';render()});m.querySelectorAll('[data-ne]').forEach(x=>x.onclick=()=>entryForm(x.dataset.ne));
