@@ -419,8 +419,8 @@ $('#so').onsubmit=async ev=>{ev.preventDefault();const b=$('#sos'),a=num($('#soa
 if(/^อื่น/.test(cat)&&!note){toast('ใส่รายละเอียดว่าจ่ายค่าอะไร');$('#son').focus();return}
 const k=a+d;if(b.dataset.ok!==k&&S.entries.some(e=>e.type===TOUT&&e.date===d&&num(e.amount)===a)){b.dataset.ok=k;b.textContent='มีรายจ่ายยอดนี้ในวันเดียวกันแล้ว แตะอีกครั้งถ้าเป็นคนละรายการ';return}
 busyBtn(b,'กำลังบันทึก…');try{await inboxDo('expense',{id:x.id,cat,note,amount:a,date:d,method:$('#som').value});toast('บันทึกรายจ่ายแล้ว');slipList()}catch(e){toast(errMsg(e));busyBtn(b)}};
-$('#sf').onsubmit=async ev=>{ev.preventDefault();const a=num($('#sa').value);if(!(a>0)){toast('ใส่ยอดเงินในสลิป');return}const b=$('#ss'),had=payIds();busyBtn(b,'กำลังบันทึก…');
-try{await inboxDo('pay',{id:x.id,bookingId:pick,kind,amount:a,date:$('#sd').value,method:$('#sm2').value});toast(way==='ref'?'บันทึกคืนเงินแล้ว':'บันทึกรับเงินแล้ว');askReceipt(had,a,slipList)}catch(e){toast(errMsg(e));busyBtn(b)}};
+$('#sf').onsubmit=async ev=>{ev.preventDefault();const a=num($('#sa').value);if(!(a>0)){toast('ใส่ยอดเงินในสลิป');return}const b=$('#ss');busyBtn(b,'กำลังบันทึก…');
+try{await inboxDo('pay',{id:x.id,bookingId:pick,kind,amount:a,date:$('#sd').value,method:$('#sm2').value});toast(way==='ref'?'บันทึกคืนเงินแล้ว':'บันทึกรับเงินแล้ว');slipList()}catch(e){toast(errMsg(e));busyBtn(b)}};
 const sx=$('#sx');sx.onclick=async()=>{if(sx.dataset.ok!=='1'){sx.dataset.ok='1';sx.textContent='แตะอีกครั้งเพื่อลบออก';return}busyBtn(sx,'กำลังลบ…');try{await inboxDo('skip',{id:x.id});slipList()}catch(e){toast(errMsg(e));busyBtn(sx)}}}
 
 /* ---------- วางข้อความจาก LINE (ตัวอ่านอยู่ใน parse.js ทำงานในเครื่อง ไม่ส่งข้อความออกไปไหน) ---------- */
@@ -520,10 +520,10 @@ $('#dOn').onchange=e=>{q.dOn=e.target.checked;draw()};const dp=$('#dPct');if(dp)
 f.onsubmit=async ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(f));if(d.checkOut<=d.checkIn){toast('วันออกต้องหลังวันเข้า');return}
 const us=unitsOf(q);if(!us.length){toast('เลือกห้องก่อน');return}if(clash(us,d.checkIn,d.checkOut,b.id).length){toast('มีห้องที่ไม่ว่างในช่วงวันนี้');return}
 if(num(d.dep)>0&&msg?.b._paid&&!d.depDate){toast('ใส่วันที่รับเงิน');f.depDate.focus();return}
-const Q=quote(q,d.checkIn,d.checkOut),sv=$('#sv'),had=payIds();busyBtn(sv,'กำลังบันทึก…');
+const Q=quote(q,d.checkIn,d.checkOut),sv=$('#sv'),had=rcIds();busyBtn(sv,'กำลังบันทึก…');
 try{const rec={name:d.name.trim(),phone:d.phone.trim(),pax:d.pax.trim(),idType:d.idType,idno:d.idno.trim(),checkIn:d.checkIn,checkOut:d.checkOut,mode:q.mode,rooms:q.mode==='rooms'?q.rooms:[],whole:q.mode==='whole'?q.whole:'',karaoke:q.mode==='rooms'&&q.karaoke,xbeds:q.xb,xbPrice:q.xbPrice,discPct:q.dOn?num(q.dPct):0,roomCharge:Q.room,xbCharge:Q.xb,discount:Q.disc,total:Q.total,depositDue:Q.dep,source:(d.source||'').trim(),note:d.note.trim()};
 rec.room=roomsLabel(rec);if(!n)rec.status=d.status;const p={id:n?'':b.id,b:rec};if(n&&num(d.dep)>0)p.dep={amount:num(d.dep),date:d.depDate||today(),method:d.method,slip:await prepSlip(f.slip?.files?.[0])};
-await api('saveBooking',p);toast(n?'บันทึกการจองแล้ว':'แก้ไขแล้ว');const next=done||closeSheet;if(p.dep)askReceipt(had,p.dep.amount,next);else next()}catch(e){toast(errMsg(e));busyBtn(sv)}}}
+await api('saveBooking',p);toast(n?'บันทึกการจองแล้ว':'แก้ไขแล้ว');if(done)done();else if(!p.dep||!showNew(had))closeSheet()}catch(e){toast(errMsg(e));busyBtn(sv)}}}
 /* ---------- ใบเสร็จ (หลังบ้าน v8 ขึ้นไป ถ้ายังเป็นตัวเก่า S.receipts จะไม่มี และส่วนนี้จะไม่แสดง) วาดใน receipt.js ---------- */
 const VOID='ยกเลิก',hasRc=()=>!!(S.receipts&&window.GHReceipt),rcOf=pid=>(S.receipts||[]).find(r=>r.paymentId===pid&&r.status!==VOID);
 const RCN={room:Object.fromEntries(ROOMS.map(r=>[r.id,{price:r.price,name:r.house==='บ้านกีตาร์'?'ห้อง '+(r.id==='G4'?'Family ':'Standard ')+(r.desc.match(/สี[^\s·]+/)||[r.id])[0]:r.id==='G13'||r.id==='G14'?r.house:r.house+(r.id==='G12'?' กระท่อม ':' ห้อง ')+r.id}])),whole:Object.fromEntries(WHOLE.map(w=>[w.id,{name:w.name,price:w.price}])),karaoke:{name:'ห้องคาราโอเกะ',price:KR_PRICE}};
@@ -535,21 +535,16 @@ async function shareFile(f){if(!canFile(f)){saveFile(f);return true}try{await na
 // iPhone ไม่มีโฟลเดอร์ดาวน์โหลดสำหรับแอปบนหน้าจอ จึงเปิดหน้าแชร์ให้เลือก "บันทึกไปยังไฟล์"
 const keepFile=f=>IOS&&canFile(f)?shareFile(f):(saveFile(f),Promise.resolve(true));
 async function openReceipt(pid,bid){try{await sure();if(!rcOf(pid))await api('issueReceipts',{ids:[pid]});const r=rcOf(pid);if(!r)throw new Error('ไม่พบการรับเงินนี้');receiptSheet(r.id,bid)}catch(e){toast(errMsg(e))}}
-/** หลังบันทึกรับเงิน ถามเจ้าหน้าที่ว่าจะออกใบเสร็จไหม skip = ทำอะไรต่อเมื่อไม่ออก ออกทีหลังได้ในหน้าการจอง */
-const payIds=()=>new Set(deals().flatMap(b=>(b.payments||[]).map(p=>p.id)));
-function askReceipt(had,amt,skip){let b,p;for(const x of deals())for(const y of x.payments||[])if(!had.has(y.id)&&y.by===S.me.name&&num(y.amount)===amt){b=x;p=y}
-if(!hasRc()||!p||p.kind===REF){skip();return}askOne(b,p,skip)}
-const rcName=p=>p.kind===DEP?'ใบรับมัดจำ':'ใบเสร็จ';
-function askOne(b,p,skip){rcArt().catch(()=>{});$('#toast').style.display='none'; // หัวข้อบอกแล้วว่าบันทึกเสร็จ และข้อความลอยจะบังคำถาม
-openSheet(`<h2>รับเงินแล้ว ${baht(num(p.amount))} บาท</h2><p class="mut" style="margin:6px 0 16px">${esc(b.name)} · ${esc(p.kind)} · ${thD(p.date)}<br>ต้องการออก${rcName(p)}ไหม ไม่ออกตอนนี้ก็กลับมาออกทีหลังได้</p>
-<div class="big"><button type="button" class="btn p" id="ary">ออก${rcName(p)}</button><button type="button" class="btn" id="arn">ไม่ออก</button></div>`);
-const y=$('#ary');y.onclick=()=>{busyBtn(y,'กำลังออก…');$('#arn').disabled=true;openReceipt(p.id,b.id).finally(()=>{if(y.isConnected){busyBtn(y);$('#arn').disabled=false}})};$('#arn').onclick=skip}
-/** ปุ่มมุมขวาบนของหน้าการจอง: ยังไม่ลงเงิน = พาไปช่องรับเงิน, ยอดเดียว = ใบนั้น, หลายยอด = ให้เลือก เลขใบใช้ซ้ำไม่ได้จึงถามก่อนออกเสมอ */
-function rcTop(b,again){const L=(b.payments||[]).filter(p=>p.kind!==REF);
-if(!L.length){const a=$('#f-amount');$('#pf').scrollIntoView({block:'center'});a.focus({preventScroll:true});toast('ลงรับเงินก่อน แล้วแอปจะถามว่าออกใบไหม');return}
-const go=p=>rcOf(p.id)?receiptSheet(rcOf(p.id).id,b.id):askOne(b,p,again);if(L.length===1){go(L[0]);return}
-openSheet(`<div class="row"><button type="button" class="btn" id="rtk">‹ กลับ</button><h2 class="grow">เลือกยอดที่รับ</h2><button type="button" class="btn" data-x>ปิด</button></div><div class="card" style="margin-top:12px">${L.map((p,i)=>`<button type="button" class="it" data-rt="${i}"><span class="grow"><b>${esc(p.kind)} ${baht(num(p.amount))}</b><br><span class="mut">${thD(p.date)}</span></span><span class="tag ${rcOf(p.id)?'ok':''}">${rcOf(p.id)?esc(rcOf(p.id).no):'ยังไม่ออกใบ'}</span></button>`).join('')}</div>`);
-$('#rtk').onclick=again;$('#sh').querySelectorAll('[data-rt]').forEach(x=>x.onclick=()=>go(L[+x.dataset.rt]))}
+/** หลังบันทึกรับเงิน เปิดใบเสร็จใบใหม่ให้เลย คืน false ถ้าไม่มีใบใหม่ */
+function showNew(had){const r=hasRc()&&S.receipts.find(x=>!had.has(x.id));if(!r)return false;receiptSheet(r.id,r.bookingId);return true}
+const rcIds=()=>new Set((S.receipts||[]).map(r=>r.id));
+/** ปุ่มมุมขวาบนของหน้าการจอง เปิดใบที่ออกไว้แล้วเพื่อส่งลูกค้า: ยังไม่ลงเงิน = พาไปช่องรับเงิน, ยอดเดียว = เปิดใบนั้น, หลายยอด = ให้เลือก (เงินที่ลงก่อนมีระบบใบเสร็จยังไม่มีใบ openReceipt จะทำให้) */
+const rcName=p=>p.kind===DEP?'ใบรับมัดจำ':'ใบเสร็จ',rcPays=b=>(b.payments||[]).filter(p=>p.kind!==REF);
+async function rcTop(x,b,again){const L=rcPays(b),open=async(x,p)=>{busyBtn(x,'กำลังเปิด…');await openReceipt(p.id,b.id);if(x.isConnected)busyBtn(x)};
+if(!L.length){$('#pf').scrollIntoView({block:'center'});$('#f-amount').focus({preventScroll:true});toast('ลงรับเงินก่อน แล้วใบเสร็จจะขึ้นมาให้');return}
+if(L.length===1)return open(x,L[0]);
+openSheet(`<div class="row"><button type="button" class="btn" id="rtk">‹ กลับ</button><h2 class="grow">เลือกใบที่จะเปิด</h2><button type="button" class="btn" data-x>ปิด</button></div><div class="card" style="margin-top:12px">${L.map((p,i)=>`<div class="it" style="cursor:default"><span class="grow"><b>${esc(p.kind)}</b><br><span class="mut">${thD(p.date)} · ${baht(num(p.amount))}${rcOf(p.id)?' · '+esc(rcOf(p.id).no):''}</span></span><button type="button" class="btn p" data-rt="${i}">${rcName(p)}</button></div>`).join('')}</div>`);
+$('#rtk').onclick=again;$('#sh').querySelectorAll('[data-rt]').forEach(y=>y.onclick=()=>open(y,L[+y.dataset.rt]))}
 const rcStale=(r,b)=>{const k=x=>b.date?JSON.stringify([x.title||'',x.date,x.places||[],x.items||[],x.plan||[],num(x.total)]):[x.checkIn,x.checkOut,x.mode,(x.rooms||[]).join(),x.whole||'',!!x.karaoke,(x.xbeds||[]).join(),num(x.xbCharge),num(x.discount),num(x.total)].join('|');return b&&k(b)!==k(r.snap||{})};
 function receiptSheet(id,bid){const r=S.receipts.find(x=>x.id===id);if(!r){closeSheet();return}const b=deals().find(x=>x.id===r.bookingId);
 openSheet(`<div class="row">${bid?'<button type="button" class="btn" id="rk">‹ กลับ</button>':''}<h2 class="grow">ใบเสร็จ ${esc(r.no)}</h2><button type="button" class="btn" data-x>ปิด</button></div>
@@ -581,24 +576,23 @@ const halfOf=d=>d.slice(0,7)+(+d.slice(8)<16?'-a':'-b');
 function half(k){const m=k.slice(0,7),[y,mo]=m.split('-').map(Number),a=k.endsWith('a'),e=a?15:new Date(Date.UTC(y,mo,0)).getUTCDate(),from=m+(a?'-01':'-16'),to=m+'-'+pad(e);return{k,from,to,label:`${a?1:16}–${e} ${TMF[mo-1]} ${y+543}`,prev:halfOf(addDays(from,-1)),next:halfOf(addDays(to,1))}}
 const lastHalf=()=>half(half(halfOf(today())).prev);
 function halfData(h){const inn=d=>d>=h.from&&d<=h.to,P=deals().flatMap(b=>(b.payments||[]).filter(p=>inn(p.date)).map(p=>({...p,b}))),R=S.receipts.filter(r=>inn(r.date)).sort((a,b)=>a.no<b.no?-1:1);
-const miss=P.filter(p=>p.kind!==REF&&!rcOf(p.id));return{R,late:S.receipts.filter(r=>{const c=String(r.createdAt||'').slice(0,10);return r.status!==VOID&&r.date<h.from&&c>h.from&&c<=h.to}),ok:R.filter(r=>r.status!==VOID),miss,missSum:miss.reduce((s,p)=>s+num(p.amount),0),ref:P.filter(p=>p.kind===REF),how:Object.fromEntries(P.map(p=>[p.id,p.method||'']))}}
-function billCard(){if(!hasRc()||!isAdmin())return'';const h=lastHalf(),D=halfData(h);if(store.get('gh_bill')===h.k||!D.ok.length)return'';
-return `<div class="card"><h3>ส่งใบเสร็จให้บัญชี</h3><p class="mut" style="margin:4px 0 10px">รอบ ${h.label} · ${D.ok.length} ใบ</p><button class="btn p" data-bill="${h.k}" style="width:100%;min-height:54px">รวมใบเสร็จรอบนี้</button></div>`}
+return{R,ok:R.filter(r=>r.status!==VOID),miss:P.filter(p=>p.kind!==REF&&!rcOf(p.id)),ref:P.filter(p=>p.kind===REF),how:Object.fromEntries(P.map(p=>[p.id,p.method||'']))}}
+function billCard(){if(!hasRc()||!isAdmin())return'';const h=lastHalf(),D=halfData(h);if(store.get('gh_bill')===h.k||!(D.ok.length+D.miss.length))return'';
+return `<div class="card"><h3>ส่งใบเสร็จให้บัญชี</h3><p class="mut" style="margin:4px 0 10px">รอบ ${h.label} · ${D.ok.length+D.miss.length} รายการ</p><button class="btn p" data-bill="${h.k}" style="width:100%;min-height:54px">รวมใบเสร็จรอบนี้</button></div>`}
 function billSheet(k){const h=half(k),D=halfData(h),sum=D.ok.reduce((s,r)=>s+num(r.amount),0),open=h.to>=today();
 openSheet(`<div class="row"><h2 class="grow">รวมใบเสร็จส่งบัญชี</h2><button type="button" class="btn" data-x>ปิด</button></div>
 <div class="row" style="margin:12px 0"><button type="button" class="btn" id="bp" aria-label="รอบก่อน">‹</button><b class="grow" style="text-align:center">${h.label}</b><button type="button" class="btn" id="bn" aria-label="รอบถัดไป" ${h.next>halfOf(today())?'disabled':''}>›</button></div>
 ${open?'<div class="warnbox">รอบนี้ยังไม่จบ อาจมีใบเสร็จเพิ่ม</div>':''}
-${D.late.length?`<div class="warnbox">รอบนี้มีการออกใบของรอบก่อนเพิ่ม: ${D.late.map(r=>esc(r.no)+' ('+thD(r.date)+')').join(', ')}<br><span class="mut">ใบเหล่านี้อยู่ในชุดของรอบก่อน ถ้าส่งบัญชีไปแล้ว ให้กลับไปส่งรอบนั้นใหม่</span></div>`:''}
+${D.miss.length?`<div class="warnbox">รับเงินแล้วแต่ยังไม่มีใบเสร็จ ${D.miss.length} รายการ<br>${D.miss.map(p=>esc(p.b.name)+' '+baht(num(p.amount))).join(', ')}<button type="button" class="btn" id="bi" style="width:100%;margin-top:8px">ออกใบเสร็จให้ครบ</button><span class="mut">ถ้าเคยเขียนใบให้ลูกค้าเองแล้ว จะกลายเป็นออกซ้ำ</span></div>`:''}
 <p style="margin:12px 0"><b>${D.ok.length} ใบ รวม ${baht(sum)} บาท</b></p>
 ${D.ok.length?'<div class="big"><button type="button" class="btn p" id="bs" disabled>กำลังรวม…</button><button type="button" class="btn" id="bd" disabled>บันทึก PDF</button></div>':''}
-<div class="card">${D.R.length?D.R.map(r=>`<button type="button" class="it" data-br="${esc(r.id)}" ${r.status===VOID?'disabled':''}><span class="grow"><b>${esc(r.no)}</b> ${esc(r.name)}<br><span class="mut">${thD(r.date)} · ${esc(r.kind)}</span></span>${r.status===VOID?'<span class="tag cx">ยกเลิก</span>':`<span class="amt in">${baht(num(r.amount))}</span>`}</button>`).join(''):'<div class="empty">ไม่มีใบเสร็จในรอบนี้</div>'}</div>
-${D.miss.length?`<div class="card"><h3>รับเงินแต่ไม่ได้ออกใบเสร็จ (${D.miss.length})</h3><p class="mut" style="margin:4px 0 0">รวม ${baht(D.missSum)} บาท ไม่อยู่ในชุดใบเสร็จ แต่แจ้งยอดไว้ในหน้าสรุปของ PDF</p>${D.miss.map(p=>`<div class="it" style="cursor:default"><span class="grow"><b>${esc(p.b.name)}</b><br><span class="mut">${thD(p.date)} · ${esc(p.kind)} · ${baht(num(p.amount))}</span></span><button type="button" class="btn" data-bi="${esc(p.id)}">ออกใบเสร็จ</button></div>`).join('')}</div>`:''}`);
+<div class="card">${D.R.length?D.R.map(r=>`<button type="button" class="it" data-br="${esc(r.id)}" ${r.status===VOID?'disabled':''}><span class="grow"><b>${esc(r.no)}</b> ${esc(r.name)}<br><span class="mut">${thD(r.date)} · ${esc(r.kind)}</span></span>${r.status===VOID?'<span class="tag cx">ยกเลิก</span>':`<span class="amt in">${baht(num(r.amount))}</span>`}</button>`).join(''):'<div class="empty">ไม่มีใบเสร็จในรอบนี้</div>'}</div>`);
 $('#bp').onclick=()=>billSheet(h.prev);$('#bn').onclick=()=>billSheet(h.next);$('#sh').querySelectorAll('[data-br]').forEach(x=>x.onclick=()=>receiptSheet(x.dataset.br));
-$('#sh').querySelectorAll('[data-bi]').forEach(x=>x.onclick=async()=>{busyBtn(x,'กำลังออก…');try{await api('issueReceipts',{ids:[x.dataset.bi]});if(x.isConnected)billSheet(k)}catch(e){toast(errMsg(e));busyBtn(x)}});
+const bi=$('#bi');if(bi)bi.onclick=async()=>{busyBtn(bi,'กำลังออกใบเสร็จ…');try{await api('issueReceipts',{ids:D.miss.map(p=>p.id)});if(bi.isConnected)billSheet(k)}catch(e){toast(errMsg(e));busyBtn(bi)}};
 const bs=$('#bs'),bd=$('#bd');if(!bs)return;
 (async()=>{try{const [art]=await Promise.all([rcArt(),GHReceipt.fonts()]),J=[];
 const by={};for(const r of D.ok){const m=D.how[r.paymentId]||'ไม่ระบุ';by[m]=(by[m]||0)+num(r.amount)}const rt=D.ref.reduce((s,p)=>s+num(p.amount),0),notes=[];
-if(D.miss.length)notes.push(`มีการรับเงินที่ไม่ได้ออกใบเสร็จ ${D.miss.length} รายการ รวม ${baht(D.missSum)} บาท ไม่รวมในยอดด้านบน`);if(rt)notes.push(`มีการคืนเงินลูกค้า ${D.ref.length} รายการ รวม ${baht(rt)} บาท ไม่ได้หักจากยอดรวมด้านบน`);if(open)notes.push('ทำก่อนจบรอบ อาจมีใบเสร็จเพิ่ม');
+if(D.miss.length)notes.push(`มีการรับเงิน ${D.miss.length} รายการในรอบนี้ที่ยังไม่มีใบเสร็จ จึงไม่อยู่ในชุดนี้`);if(rt)notes.push(`มีการคืนเงินลูกค้า ${D.ref.length} รายการ รวม ${baht(rt)} บาท ไม่ได้หักจากยอดรวมด้านบน`);if(open)notes.push('ทำก่อนจบรอบ อาจมีใบเสร็จเพิ่ม');
 const C=GHReceipt.cover('รอบ '+h.label,D.R.map(r=>({no:r.no,date:thD(r.date),name:r.name,desc:GHReceipt.lines(r,RCN).L.map(l=>l.d).join(', '),method:D.how[r.paymentId],amount:num(r.amount),void:r.status===VOID})),[['รวม '+D.ok.length+' ใบ',GHReceipt.money(sum)],...Object.entries(by).map(([m,v])=>[m,GHReceipt.money(v)])],notes,art);
 for(const c of C)J.push(await GHReceipt.jpg(c,.85));
 for(const r of D.ok){if(!bs.isConnected)return;bs.textContent=`กำลังรวม ${J.length-C.length+1}/${D.ok.length}…`;J.push(await GHReceipt.jpg(GHReceipt.draw(r,RCN,art,{sign:rcSign()}),.85));await new Promise(ok=>setTimeout(ok))}
@@ -606,16 +600,16 @@ const f=new File([await GHReceipt.pdf(J)],`receipts-${h.from}-to-${h.to}.pdf`,{t
 const done=ok=>{if(ok&&!open&&k===lastHalf().k){store.set('gh_bill',k);if(S.tab==='home')render()}};bs.textContent='ส่ง PDF ให้บัญชี';bs.disabled=bd.disabled=false;bs.onclick=()=>shareFile(f).then(done);bd.onclick=()=>keepFile(f).then(done)
 }catch(e){if(bs.isConnected){bs.textContent='ลองใหม่';bs.disabled=false;bs.onclick=()=>billSheet(k);toast(errMsg(e))}}})()}
 /** รายการรับเงินและฟอร์มรับเงิน ใช้ทั้งการจองห้องและงานจัดเลี้ยง: kinds ประเภทที่เลือกได้, kind และ amt คือค่าที่ใส่ไว้ให้ */
-function payBlock(b,kinds,kind,amt){const pays=b.payments||[];return `<h3>การชำระเงิน</h3>${pays.length?pays.map(x=>`<div class="it" style="cursor:default"><span class="grow"><b>${esc(x.kind)}</b><br><span class="mut">${thD(x.date)} · ${esc(x.method)} · ${esc(x.by)}</span> ${slipLink(x.slipUrl)}${hasRc()&&x.kind!==REF?`<br><button type="button" class="btn ${rcOf(x.id)?'p':''}" style="min-height:40px;margin-top:6px" data-rc="${esc(x.id)}">${rcOf(x.id)?rcName(x)+' '+esc(rcOf(x.id).no):'ออก'+rcName(x)}</button>`:''}</span><span class="amt ${x.kind===REF?'out':'in'}">${x.kind===REF?'−':'+'}${baht(num(x.amount))}</span>${isAdmin()?`<button class="btn d" style="min-height:36px;padding:2px 8px" data-dp="${esc(x.id)}">ลบ</button>`:''}</div>`).join(''):'<div class="empty">ยังไม่มีการชำระ</div>'}
+function payBlock(b,kinds,kind,amt){const pays=b.payments||[];return `<h3>การชำระเงิน</h3>${pays.length?pays.map(x=>`<div class="it" style="cursor:default"><span class="grow"><b>${esc(x.kind)}</b><br><span class="mut">${thD(x.date)} · ${esc(x.method)} · ${esc(x.by)}</span> ${slipLink(x.slipUrl)}${hasRc()&&x.kind!==REF?`<br><button type="button" class="btn ${rcOf(x.id)?'p':''}" style="min-height:40px;margin-top:6px" data-rc="${esc(x.id)}">${rcOf(x.id)?'ใบเสร็จ '+esc(rcOf(x.id).no):'ออกใบเสร็จ'}</button>`:''}</span><span class="amt ${x.kind===REF?'out':'in'}">${x.kind===REF?'−':'+'}${baht(num(x.amount))}</span>${isAdmin()?`<button class="btn d" style="min-height:36px;padding:2px 8px" data-dp="${esc(x.id)}">ลบ</button>`:''}</div>`).join(''):'<div class="empty">ยังไม่มีการชำระ</div>'}
 <form id="pf" class="card" style="margin-top:10px;background:var(--soft)"><h3>เพิ่มการชำระ</h3><div class="seg" style="margin-top:8px">${kinds.map(k=>`<button type="button" class="btn ${k===kind?'on':''}" data-pk="${esc(k)}">${esc(k)}</button>`).join('')}</div><input type="hidden" name="kind" value="${esc(kind)}">
 <div class="g2"><div><label for="f-amount">จำนวนเงิน *</label><input name="amount" id="f-amount" inputmode="decimal" required value="${esc(amt)}"></div><div><label for="f-date">วันที่</label><input name="date" id="f-date" type="date" value="${today()}"></div></div>
 <label for="f-method">ช่องทาง</label>${sel('method',METH,METH[0])}${slipIn()}<button class="btn p" style="width:100%;margin-top:12px" id="ps">บันทึกการชำระ</button></form>`}
-function bindPay(b,again){const sh=$('#sh'),pays=b.payments||[];if(hasRc()){const L=pays.filter(p=>p.kind!==REF),t=document.createElement('button');t.type='button';t.className='btn p';t.id='rtb';t.textContent=L.length===1?rcName(L[0]):'ใบเสร็จ';t.onclick=()=>rcTop(b,again);sh.querySelector('[data-x]').before(t)}if(hasRc()&&pays.length)rcArt().catch(()=>{});$('#sh').querySelectorAll('[data-rc]').forEach(x=>x.onclick=()=>{busyBtn(x,'กำลังเปิด…');openReceipt(x.dataset.rc,b.id).finally(()=>busyBtn(x))});
+function bindPay(b,again){const sh=$('#sh'),pays=b.payments||[];if(hasRc()){const L=rcPays(b),t=document.createElement('button');t.type='button';t.className='btn p';t.id='rtb';t.textContent=L.length===1?rcName(L[0]):'ใบเสร็จ';t.onclick=()=>rcTop(t,b,again);sh.querySelector('[data-x]').before(t)}if(hasRc()&&pays.length)rcArt().catch(()=>{});$('#sh').querySelectorAll('[data-rc]').forEach(x=>x.onclick=()=>{busyBtn(x,'กำลังเปิด…');openReceipt(x.dataset.rc,b.id).finally(()=>busyBtn(x))});
 $('#pf').addEventListener('input',()=>{$('#pf').dataset.dirty='1'});
 sh.querySelectorAll('[data-pk]').forEach(x=>x.onclick=()=>{sh.querySelectorAll('[data-pk]').forEach(y=>y.classList.toggle('on',y===x));$('#pf').kind.value=x.dataset.pk});
 sh.querySelectorAll('[data-dp]').forEach(x=>x.onclick=async()=>{if(x.dataset.ok!=='1'){x.dataset.ok='1';x.textContent='ยืนยัน';return}try{await api('delPayment',{id:x.dataset.dp});again()}catch(e){toast(errMsg(e))}});
-$('#pf').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,d=Object.fromEntries(new FormData(f));if(!(num(d.amount)>0)){toast('ใส่จำนวนเงิน');return}const s=$('#ps'),had=payIds();busyBtn(s,'กำลังบันทึก…');
-try{await api('addPayment',{bookingId:b.id,kind:d.kind,amount:num(d.amount),date:d.date||today(),method:d.method,slip:await prepSlip(f.slip?.files?.[0])});toast('บันทึกการชำระแล้ว');askReceipt(had,num(d.amount),again)}catch(e){toast(errMsg(e));busyBtn(s)}}}
+$('#pf').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,d=Object.fromEntries(new FormData(f));if(!(num(d.amount)>0)){toast('ใส่จำนวนเงิน');return}const s=$('#ps'),had=rcIds();busyBtn(s,'กำลังบันทึก…');
+try{await api('addPayment',{bookingId:b.id,kind:d.kind,amount:num(d.amount),date:d.date||today(),method:d.method,slip:await prepSlip(f.slip?.files?.[0])});toast('บันทึกการชำระแล้ว');if(!showNew(had))again()}catch(e){toast(errMsg(e));busyBtn(s)}}}
 function bookingDetail(id){const b=S.bookings.find(x=>x.id===id);if(!b){closeSheet();return}const p=paid(b),t=num(b.total),dd=num(b.depositDue);
 const next=b.status===BK?[IN,'เช็คอิน']:b.status===IN?[OUT,'เช็คเอาท์']:null;
 openSheet(`<div class="row"><span class="rm" style="font-size:18px">${esc(rmShort(b))}</span><h2 class="grow">${esc(b.name)}</h2><button class="btn" data-x>ปิด</button></div>
