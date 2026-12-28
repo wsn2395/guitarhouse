@@ -17,18 +17,25 @@
 /* VOICE: calm, practical front-desk book for a small family guesthouse; big touch targets, Thai first.
    IDEA: the counter ledger of a guitar-themed house: rosewood cover, spruce-coloured pages.
    PICTURE: the working app itself; a sound-hole mark in the rosewood header band.
+   COLOUR THEMES: each [data-pal] below sets the same variables; money, status and calendar colours stay the same in every theme.
    COLOUR/TYPE: rosewood #2b1a12 band, warm page, mahogany action colour, honey accent; Kanit titles, IBM Plex Sans Thai body.
    LAYOUT: one column up to 640px, bottom tab bar, sheets slide up for forms. */
-:root{color-scheme:light dark;--bg:light-dark(#f6f1ea,#16110e);--card:light-dark(#fff,#221a15);--ink:light-dark(#1f1712,#f3ebe3);--mut:light-dark(#6f6259,#b3a499);--line:light-dark(#e6dcd1,#3a2e26);--pri:light-dark(#8c3b14,#ef9a5f);--priInk:light-dark(#fff,#1a0f08);--acc:#e2a43a;--in:light-dark(#1d7048,#6fd6a2);--out:light-dark(#a8291f,#ff9488);--soft:light-dark(#f1e7dc,#2c221c)}
+:root{color-scheme:light dark}
+:root,[data-pal=rosewood]{--hd:#2b1a12;--hdInk:#f6e9da;--hdMut:#d9b98f;--hdBtn:#4a2c1c;--bg:light-dark(#f6f1ea,#16110e);--card:light-dark(#fff,#221a15);--ink:light-dark(#1f1712,#f3ebe3);--mut:light-dark(#6f6259,#b3a499);--line:light-dark(#e6dcd1,#3a2e26);--pri:light-dark(#8c3b14,#ef9a5f);--priInk:light-dark(#fff,#1a0f08);--acc:#e2a43a;--in:light-dark(#1d7048,#6fd6a2);--out:light-dark(#a8291f,#ff9488);--soft:light-dark(#f1e7dc,#2c221c)}
+[data-pal=river]{--hd:#0f2f4a;--hdInk:#e8f2fa;--hdMut:#9fc6e4;--hdBtn:#1f4c70;--bg:light-dark(#eff4f8,#0f151a);--card:light-dark(#fff,#19222a);--ink:light-dark(#13202b,#e8eff5);--mut:light-dark(#536270,#9fafbc);--line:light-dark(#d5e0e9,#2c3943);--pri:light-dark(#1b5f96,#7cbcec);--priInk:light-dark(#fff,#08151f);--soft:light-dark(#e2ecf4,#212d37)}
+[data-pal=leaf]{--hd:#17351f;--hdInk:#ebf5ea;--hdMut:#a9cfa8;--hdBtn:#2b5636;--bg:light-dark(#f1f5ee,#101510);--card:light-dark(#fff,#1a221a);--ink:light-dark(#182219,#eaf1e8);--mut:light-dark(#566454,#a4b3a1);--line:light-dark(#d8e2d3,#2e3a2d);--pri:light-dark(#2f6b35,#8fd08f);--priInk:light-dark(#fff,#0a1809);--soft:light-dark(#e4edde,#232d22)}
+[data-pal=lotus]{--hd:#4a1533;--hdInk:#fdeaf3;--hdMut:#ecabc9;--hdBtn:#6f2850;--bg:light-dark(#faf1f5,#181014);--card:light-dark(#fff,#241920);--ink:light-dark(#26151e,#f6eaf0);--mut:light-dark(#705a65,#b9a2ae);--line:light-dark(#ecd9e2,#3e2c36);--pri:light-dark(#a82a6d,#f294c1);--priInk:light-dark(#fff,#210a16);--soft:light-dark(#f5e3ec,#2f212a)}
+[data-pal=grape]{--hd:#2c2150;--hdInk:#f0ecfb;--hdMut:#c0b2ea;--hdBtn:#473777;--bg:light-dark(#f4f2f9,#121017);--card:light-dark(#fff,#1e1a27);--ink:light-dark(#1d1829,#eeeaf6);--mut:light-dark(#635c74,#aaa2ba);--line:light-dark(#dfd9ec,#352f43);--pri:light-dark(#5f46a8,#b8a2f2);--priInk:light-dark(#fff,#140c26);--soft:light-dark(#e9e4f4,#282334)}
+[data-pal=ink]{--hd:#1c1f23;--hdInk:#f1f3f5;--hdMut:#b4bcc4;--hdBtn:#3a4047;--bg:light-dark(#f3f4f5,#0e0f11);--card:light-dark(#fff,#1a1c1f);--ink:light-dark(#17191c,#eff1f3);--mut:light-dark(#5b6168,#a4aab1);--line:light-dark(#dcdfe2,#303439);--pri:light-dark(#30363d,#d3d9df);--priInk:light-dark(#fff,#121417);--soft:light-dark(#e7e9ec,#25282c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:Kanit,"IBM Plex Sans Thai",sans-serif;font-weight:600;line-height:1.15;margin:0}
 h2{font-size:22px}h3{font-size:17px}
-header{background:#2b1a12;color:#f6e9da;padding:calc(14px + env(safe-area-inset-top)) 16px 16px}
+header{background:var(--hd);color:var(--hdInk);padding:calc(14px + env(safe-area-inset-top)) 16px 16px}
 .hd{max-width:640px;margin:auto;display:flex;align-items:center;gap:12px}
-.hd h1{font-size:22px}.hd small{display:block;color:#d9b98f;font-size:13px}
-.role{margin-left:auto;font:inherit;font-size:13px;background:#4a2c1c;color:#f6e9da;border:0;border-radius:99px;padding:6px 12px;white-space:nowrap;min-height:34px;cursor:pointer}
+.hd h1{font-size:22px}.hd small{display:block;color:var(--hdMut);font-size:13px}
+.role{margin-left:auto;font:inherit;font-size:13px;background:var(--hdBtn);color:var(--hdInk);border:0;border-radius:99px;padding:6px 12px;white-space:nowrap;min-height:34px;cursor:pointer}
 .demo{background:var(--acc);color:#2b1a12;text-align:center;font-size:13px;padding:6px 12px}
 main{max-width:640px;margin:auto;padding:16px 14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
@@ -91,13 +98,25 @@ nav a{font-size:11px}
 .st{list-style:none;margin:14px 0 0;padding:0}.st li{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.st li>b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--pri);color:var(--priInk);display:grid;place-items:center;font-family:Kanit}
 .pic{display:flex;align-items:center;gap:12px;margin-top:8px;background:var(--soft);border-radius:12px;padding:10px 14px;font-weight:600}.pic svg{width:26px;height:26px;flex:none}.pic .sp{margin-left:auto}
 a{color:var(--pri)}
+#th{flex:none;width:44px;height:44px;margin:-4px -6px -4px auto;border:0;border-radius:50%;background:none;color:var(--hdInk);display:grid;place-items:center;cursor:pointer}#th svg{width:26px;height:26px}#role:not([hidden])+#th{margin-left:-6px}#th:focus-visible,.role:focus-visible,.pl:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(max-width:359px){.hd{gap:8px}.hd h1{font-size:18px}.hd small{font-size:11px}.role{flex:none;font-size:12px;padding:6px 9px}}
+.pls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.pl{font:inherit;font-weight:600;padding:0;overflow:hidden;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);cursor:pointer;text-align:left}.pl[aria-pressed=true]{border-color:var(--pri)}
+.pl .h{display:block;height:26px;background:var(--hd)}.pl .b{display:flex;align-items:center;gap:8px;padding:10px;min-height:48px}.pl .b i{width:22px;height:22px;border-radius:50%;background:var(--pri);color:var(--priInk);flex:none;display:grid;place-items:center;font-style:normal;font-size:14px}
 </style>
+<script>
+// ธีมสีจำไว้ในเครื่องนี้เท่านั้น ใส่ก่อนวาดหน้า สีจะได้ไม่กะพริบตอนเปิดแอป
+const GHTheme={pals:[['rosewood','ไม้โรสวูด'],['river','แม่น้ำ'],['leaf','ใบไม้'],['lotus','ดอกบัว'],['grape','องุ่น'],['ink','เทาดำ']],modes:[['auto','ตามเครื่อง'],['light','สว่าง'],['dark','มืด']],pal:'rosewood',mode:'auto',
+set(p,m){const ok=(L,v)=>L.some(x=>x[0]===v);if(ok(this.pals,p))this.pal=p;if(ok(this.modes,m))this.mode=m;const r=document.documentElement;r.dataset.pal=this.pal;if(this.mode==='auto')delete r.dataset.theme;else r.dataset.theme=this.mode;
+document.querySelector('meta[name=theme-color]').content=getComputedStyle(r).getPropertyValue('--hd').trim()}};
+{let p,m;try{p=localStorage.getItem('gh_pal');m=localStorage.getItem('gh_mode')}catch(e){}GHTheme.set(p,m)}
+</script>
 </head>
 <body>
 <header><div class="hd">
 <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#e2a43a"/><circle cx="20" cy="20" r="13" fill="#5a3320"/><circle cx="20" cy="20" r="9" fill="#120a06"/><g stroke="#f3e2c6" stroke-width="1"><path d="M15 2v36M18.3 2v36M21.7 2v36M25 2v36"/></g></svg>
 <div><h1>Guitar House</h1><small id="sub">ระบบหลังบ้าน @Banhip</small></div>
-<button class="role" id="role" hidden></button></div></header>
+<button class="role" id="role" hidden></button><button id="th" aria-label="เปลี่ยนธีมสี"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.6-2.2-.5-1.5.3-2.8 1.9-2.8H18a3 3 0 0 0 3-3.2C20.7 7 16.8 3 12 3z"/><circle cx="7.5" cy="12" r="1.1" fill="currentColor"/><circle cx="10" cy="7.8" r="1.1" fill="currentColor"/><circle cx="15" cy="7.8" r="1.1" fill="currentColor"/></svg></button></div></header>
 <div class="demo" id="demo" hidden>ตัวอย่างหน้าตา v3 · รายการชื่อ "ตัวอย่าง" เป็นข้อมูลสมมติ ข้อมูลที่กรอกจะหายเมื่อปิดหน้า</div>
 <div id="inst" hidden></div>
 <div id="sync" role="status" hidden></div>
@@ -236,6 +255,16 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;drawInst(
 addEventListener('appinstalled',instDone);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
+/* ---------- ธีมสี ---------- */
+function themeSheet(){openSheet(`<div class="row"><h2 class="grow">ธีมสี</h2><button type="button" class="btn" id="tx">ปิด</button></div><p class="mut" style="margin:6px 0 0">แตะสีที่ชอบ เปลี่ยนเฉพาะเครื่องนี้ ไม่กระทบคนอื่น</p>
+<div class="pls">${GHTheme.pals.map(([k,l])=>`<button type="button" class="pl" data-pal="${k}"><span class="h"></span><span class="b"><i></i>${l}</span></button>`).join('')}</div>
+<label>ความสว่าง</label><div class="seg">${GHTheme.modes.map(([k,l])=>`<button type="button" class="btn" data-mode="${k}">${l}</button>`).join('')}</div>`);
+const s=$('#sh'),P=s.querySelectorAll('[data-pal]'),M=s.querySelectorAll('[data-mode]');
+const mark=()=>{P.forEach(x=>{const on=x.dataset.pal===GHTheme.pal;x.setAttribute('aria-pressed',on);x.querySelector('i').textContent=on?'✓':''});M.forEach(x=>{const on=x.dataset.mode===GHTheme.mode;x.setAttribute('aria-pressed',on);x.classList.toggle('on',on)})};
+P.forEach(x=>x.onclick=()=>{GHTheme.set(x.dataset.pal);store.set('gh_pal',GHTheme.pal);mark()});M.forEach(x=>x.onclick=()=>{GHTheme.set('',x.dataset.mode);store.set('gh_mode',GHTheme.mode);mark()});
+$('#tx').onclick=closeSheet;mark()}
+$('#th').onclick=themeSheet;
+
 /* ---------- views ---------- */
 const IC={cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 18h2"/>',home:'<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/>',bookings:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',money:'<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',summary:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'};
 function tabs(){const t=[['home','หน้าแรก'],['cal','ปฏิทิน'],['bookings','การจอง'],['money','รายรับ-จ่าย']];if(isAdmin())t.push(['summary','สรุปเดือน']);return t}
@@ -321,7 +350,7 @@ ${hasEv()?GHEvents.homeCard():''}
 <div class="card"><h3>จะเข้าพักใน 7 วัน (${up.length})</h3>${list(up,'ยังไม่มีการจอง')}</div>
 ${late.length?`<div class="card"><h3>เลยวันเข้าพักแต่ยังไม่เช็คอิน (${late.length})</h3>${list(late,'')}</div>`:''}
 <div class="card"><h3>มัดจำยังไม่ครบ 50% (${nodep.length})</h3>${list(nodep,'รับมัดจำครบทุกการจองแล้ว')}</div>
-<p class="mut" style="text-align:center"><button class="btn" id="rf">รีเฟรชข้อมูล</button> ${'pinNew'in S.me?'<button class="btn" id="cp">เปลี่ยน PIN</button> ':''}<button class="btn" id="lo">ออกจากระบบ</button></p>`}
+<p class="mut" style="text-align:center"><button class="btn" id="rf">รีเฟรชข้อมูล</button> ${'pinNew'in S.me?'<button class="btn" id="cp">เปลี่ยน PIN</button> ':''}<button class="btn" id="tc">ธีมสี</button> <button class="btn" id="lo">ออกจากระบบ</button></p>`}
 function vBookings(){const ev=hasEv()&&S.bk==='ev',seg=hasEv()?`<div class="seg" style="margin-bottom:12px">${[['','ห้องพัก'],['ev','สถานที่จัดงาน']].map(([k,l])=>`<button class="btn ${(ev?'ev':'')===k?'on':''}" data-bk="${k}">${l}</button>`).join('')}</div>`:'';
 if(ev)return seg+`<div class="row" style="margin-bottom:10px"><h2 class="grow">สถานที่จัดงาน</h2><button class="btn p" id="nv">+ จองใหม่</button></div>`+GHEvents.view();
 return seg+`<div class="row" style="margin-bottom:10px"><h2 class="grow">การจอง</h2><button class="btn p" id="nb">+ จองใหม่</button></div>
@@ -669,7 +698,7 @@ const bq=$('#bq');if(bq){bq.oninput=()=>{S.bq=bq.value;fillBL()};fillBL()}
 m.querySelectorAll('[data-bf]').forEach(x=>x.onclick=()=>{S.bf=x.dataset.bf;m.querySelectorAll('[data-bf]').forEach(y=>y.classList.toggle('on',y===x));fillBL()});
 const mm=$('#mm');if(mm)mm.onchange=()=>{if(mm.value){S.mm=mm.value;render()}};const sm=$('#sm');if(sm)sm.onchange=()=>{if(sm.value){S.sm=sm.value;S.sy='';render()}};
 const rf=$('#rf');if(rf)rf.onclick=()=>refresh().then(()=>toast('อัปเดตแล้ว'),e=>toast(errMsg(e)));
-const lo=$('#lo');if(lo)lo.onclick=logout;const cp=$('#cp');if(cp)cp.onclick=changePin;
+const lo=$('#lo');if(lo)lo.onclick=logout;const tc=$('#tc');if(tc)tc.onclick=themeSheet;const cp=$('#cp');if(cp)cp.onclick=changePin;
 const xp=$('#xp');if(xp)xp.onclick=async()=>{busyBtn(xp,'กำลังสร้าง…');try{await sure();const L=monthData(S.sm);await api('exportMonth',{month:S.sm,rows:L.map(x=>[x.date,x.type,x.cat,x.desc,x.method,x.type===TIN?x.amount:'',x.type===TOUT?x.amount:'',x.by])});toast('สร้างแท็บ สรุป '+S.sm+' แล้ว')}catch(e){toast(errMsg(e))}busyBtn(xp)}}
 function logout(){CRED=null;artP=null;delete S.receipts;delete S.events;delete S.stats;S.statWait=S.statOff=false;S.statErr='';S.inbox=null;ibAt=0;S.me=null;pick='';fresh=false;refP=null;store.del('gh_cred');store.del(KEEP);drawSync();location.hash='';render();if(LIVE)loadUsers()}
 $('#role').onclick=()=>{if(S.me&&S.tab!=='home')location.hash='home'};
