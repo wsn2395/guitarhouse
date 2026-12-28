@@ -538,6 +538,13 @@ async function openReceipt(pid,bid){try{await sure();if(!rcOf(pid))await api('is
 /** หลังบันทึกรับเงิน เปิดใบเสร็จใบใหม่ให้เลย คืน false ถ้าไม่มีใบใหม่ */
 function showNew(had){const r=hasRc()&&S.receipts.find(x=>!had.has(x.id));if(!r)return false;receiptSheet(r.id,r.bookingId);return true}
 const rcIds=()=>new Set((S.receipts||[]).map(r=>r.id));
+/** ปุ่มมุมขวาบนของหน้าการจอง เปิดใบที่ออกไว้แล้วเพื่อส่งลูกค้า: ยังไม่ลงเงิน = พาไปช่องรับเงิน, ยอดเดียว = เปิดใบนั้น, หลายยอด = ให้เลือก (เงินที่ลงก่อนมีระบบใบเสร็จยังไม่มีใบ openReceipt จะทำให้) */
+const rcName=p=>p.kind===DEP?'ใบรับมัดจำ':'ใบเสร็จ',rcPays=b=>(b.payments||[]).filter(p=>p.kind!==REF);
+async function rcTop(x,b,again){const L=rcPays(b),open=async(x,p)=>{busyBtn(x,'กำลังเปิด…');await openReceipt(p.id,b.id);if(x.isConnected)busyBtn(x)};
+if(!L.length){$('#pf').scrollIntoView({block:'center'});$('#f-amount').focus({preventScroll:true});toast('ลงรับเงินก่อน แล้วใบเสร็จจะขึ้นมาให้');return}
+if(L.length===1)return open(x,L[0]);
+openSheet(`<div class="row"><button type="button" class="btn" id="rtk">‹ กลับ</button><h2 class="grow">เลือกใบที่จะเปิด</h2><button type="button" class="btn" data-x>ปิด</button></div><div class="card" style="margin-top:12px">${L.map((p,i)=>`<div class="it" style="cursor:default"><span class="grow"><b>${esc(p.kind)}</b><br><span class="mut">${thD(p.date)} · ${baht(num(p.amount))}${rcOf(p.id)?' · '+esc(rcOf(p.id).no):''}</span></span><button type="button" class="btn p" data-rt="${i}">${rcName(p)}</button></div>`).join('')}</div>`);
+$('#rtk').onclick=again;$('#sh').querySelectorAll('[data-rt]').forEach(y=>y.onclick=()=>open(y,L[+y.dataset.rt]))}
 const rcStale=(r,b)=>{const k=x=>b.date?JSON.stringify([x.title||'',x.date,x.places||[],x.items||[],x.plan||[],num(x.total)]):[x.checkIn,x.checkOut,x.mode,(x.rooms||[]).join(),x.whole||'',!!x.karaoke,(x.xbeds||[]).join(),num(x.xbCharge),num(x.discount),num(x.total)].join('|');return b&&k(b)!==k(r.snap||{})};
 function receiptSheet(id,bid){const r=S.receipts.find(x=>x.id===id);if(!r){closeSheet();return}const b=deals().find(x=>x.id===r.bookingId);
 openSheet(`<div class="row">${bid?'<button type="button" class="btn" id="rk">‹ กลับ</button>':''}<h2 class="grow">ใบเสร็จ ${esc(r.no)}</h2><button type="button" class="btn" data-x>ปิด</button></div>
@@ -597,7 +604,7 @@ function payBlock(b,kinds,kind,amt){const pays=b.payments||[];return `<h3>กา
 <form id="pf" class="card" style="margin-top:10px;background:var(--soft)"><h3>เพิ่มการชำระ</h3><div class="seg" style="margin-top:8px">${kinds.map(k=>`<button type="button" class="btn ${k===kind?'on':''}" data-pk="${esc(k)}">${esc(k)}</button>`).join('')}</div><input type="hidden" name="kind" value="${esc(kind)}">
 <div class="g2"><div><label for="f-amount">จำนวนเงิน *</label><input name="amount" id="f-amount" inputmode="decimal" required value="${esc(amt)}"></div><div><label for="f-date">วันที่</label><input name="date" id="f-date" type="date" value="${today()}"></div></div>
 <label for="f-method">ช่องทาง</label>${sel('method',METH,METH[0])}${slipIn()}<button class="btn p" style="width:100%;margin-top:12px" id="ps">บันทึกการชำระ</button></form>`}
-function bindPay(b,again){const sh=$('#sh'),pays=b.payments||[];if(hasRc()&&pays.length)rcArt().catch(()=>{});$('#sh').querySelectorAll('[data-rc]').forEach(x=>x.onclick=()=>{busyBtn(x,'กำลังเปิด…');openReceipt(x.dataset.rc,b.id).finally(()=>busyBtn(x))});
+function bindPay(b,again){const sh=$('#sh'),pays=b.payments||[];if(hasRc()){const L=rcPays(b),t=document.createElement('button');t.type='button';t.className='btn p';t.id='rtb';t.textContent=L.length===1?rcName(L[0]):'ใบเสร็จ';t.onclick=()=>rcTop(t,b,again);sh.querySelector('[data-x]').before(t)}if(hasRc()&&pays.length)rcArt().catch(()=>{});$('#sh').querySelectorAll('[data-rc]').forEach(x=>x.onclick=()=>{busyBtn(x,'กำลังเปิด…');openReceipt(x.dataset.rc,b.id).finally(()=>busyBtn(x))});
 $('#pf').addEventListener('input',()=>{$('#pf').dataset.dirty='1'});
 sh.querySelectorAll('[data-pk]').forEach(x=>x.onclick=()=>{sh.querySelectorAll('[data-pk]').forEach(y=>y.classList.toggle('on',y===x));$('#pf').kind.value=x.dataset.pk});
 sh.querySelectorAll('[data-dp]').forEach(x=>x.onclick=async()=>{if(x.dataset.ok!=='1'){x.dataset.ok='1';x.textContent='ยืนยัน';return}try{await api('delPayment',{id:x.dataset.dp});again()}catch(e){toast(errMsg(e))}});
