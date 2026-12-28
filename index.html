@@ -103,6 +103,7 @@ a{color:var(--pri)}
 <script src="parse.js"></script>
 <script src="receipt.js"></script>
 <script src="events.js"></script>
+<script src="stats.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -333,10 +334,12 @@ const [y,mo]=m.split('-').map(Number),ms=m+'-01',me=addDays(ms,new Date(Date.UTC
 const act=S.bookings.filter(b=>b.status!==CX&&b.checkIn&&b.checkOut),nb=act.filter(b=>String(b.checkIn).startsWith(m)).length;
 const rn=act.reduce((s,b)=>s+roomIds(b).length*Math.max(0,Math.min(dayN(b.checkOut),dayN(me))-Math.max(dayN(b.checkIn),dayN(ms))),0),cap=(dayN(me)-dayN(ms))*ROOMS.length;
 const cx=S.bookings.filter(b=>b.status===CX&&String(b.checkIn||'').startsWith(m)).length,due=S.bookings.filter(b=>b.status!==CX&&num(b.total)>paid(b));
+const q=GHStats?.on()?GHStats.month(m):null,stay=q?`<div class="card"><h3>การเข้าพัก</h3><p style="margin:6px 0 0">${q.old?'':`เช็คอินในเดือนนี้ <b>${nb}</b> การจอง · ยกเลิก <b>${cx}</b><br>`}ห้อง-คืนที่ขายได้ <b>${baht(q.n)}</b> จาก ${baht(q.cap)} (อัตราเข้าพัก ${q.pct})</p></div>`:`<div class="card"><h3>การเข้าพัก</h3><p style="margin:6px 0 0">เช็คอินในเดือนนี้ <b>${nb}</b> การจอง · ยกเลิก <b>${cx}</b><br>ห้อง-คืนที่ขายได้ <b>${rn}</b>${cap?` จาก ${cap} (อัตราเข้าพัก ${baht(rn/cap*100)}%)`:''}</p><p class="mut" style="margin:4px 0 0">อัตราเข้าพัก = ห้อง-คืนที่ขายได้ ÷ (จำนวนวันในเดือน × จำนวนห้อง)</p></div>`;
 return `<h2 style="margin-bottom:10px">สรุป ${TMF[mo-1]} ${y+543}</h2><label for="sm">เลือกเดือน</label><input type="month" id="sm" value="${esc(m)}" style="margin-bottom:12px">
 <div class="kpi"><div><span class="mut">รายรับ</span><b style="color:var(--in)">${baht(tin)}</b></div><div><span class="mut">รายจ่าย</span><b style="color:var(--out)">${baht(tout)}</b></div><div><span class="mut">คงเหลือ</span><b>${baht(tin-tout)}</b></div></div>
 ${hasRc()?`<button class="btn p" data-bill="${lastHalf().k}" style="width:100%;min-height:54px;margin-bottom:12px">รวมใบเสร็จส่งบัญชี</button>`:''}
-<div class="card"><h3>การเข้าพัก</h3><p style="margin:6px 0 0">เช็คอินในเดือนนี้ <b>${nb}</b> การจอง · ยกเลิก <b>${cx}</b><br>ห้อง-คืนที่ขายได้ <b>${rn}</b>${cap?` จาก ${cap} (อัตราเข้าพัก ${baht(rn/cap*100)}%)`:''}</p><p class="mut" style="margin:4px 0 0">อัตราเข้าพัก = ห้อง-คืนที่ขายได้ ÷ (จำนวนวันในเดือน × จำนวนห้อง)</p></div>
+${stay}
+${GHStats?.card()||''}
 <div class="card"><h3>รายรับตามหมวด</h3>${bars(grp(TIN),tin,'var(--in)')}</div>
 <div class="card"><h3>รายจ่ายตามหมวด</h3>${bars(grp(TOUT),tout,'var(--out)')}</div>
 <div class="card"><h3>ยอดค้างชำระ ทุกเดือน (${due.length})</h3>${list(due,'ไม่มียอดค้าง')}</div>
@@ -637,7 +640,11 @@ const f=$('#ef');f.onsubmit=async ev=>{ev.preventDefault();const d=Object.fromEn
 try{await api('saveEntry',{id:n?'':e.id,e:{type:e.type,date:d.date,amount:num(d.amount),cat:d.cat,method:d.method,note:d.note.trim()},slip:await prepSlip(f.slip?.files?.[0])});toast('บันทึกแล้ว');closeSheet()}catch(er){toast(errMsg(er));busyBtn(s)}};
 const del=$('#ed');if(del)del.onclick=async()=>{if(del.dataset.ok!=='1'){del.dataset.ok='1';del.textContent='แตะอีกครั้งเพื่อยืนยันการลบ';return}try{await api('delEntry',{id:e.id});toast('ลบแล้ว');closeSheet()}catch(er){toast(errMsg(er))}}}
 function bindRows(root){root.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>bookingDetail(x.dataset.b));root.querySelectorAll('[data-v]').forEach(x=>x.onclick=()=>GHEvents.detail(x.dataset.v));root.querySelectorAll('[data-e]').forEach(x=>x.onclick=async()=>{if(!fresh){toast('กำลังดึงข้อมูลล่าสุด…');try{await sure()}catch(e){toast(errMsg(e));return}if(!S.me||$('#sh').classList.contains('on'))return}const e=S.entries.find(q=>q.id===x.dataset.e);if(e)entryForm(e.type,e)})}
+/** สถิติห้องพักโหลดครั้งแรกที่เปิดหน้าสรุป หลังบ้านรุ่นเก่าไม่มีคำสั่งนี้ จึงไม่แสดงอะไร */
+function loadStats(){if(!GHStats||!isAdmin()||S.stats||S.statWait||S.statOff)return;const c=CRED;S.statWait=true;S.statErr='';
+(LIVE?gs('api','stats',c,null):Promise.resolve([])).then(r=>{if(CRED===c)S.stats=r},e=>{if(CRED!==c)return;if(e.message==='คำสั่งไม่ถูกต้อง')S.statOff=true;else S.statErr=errMsg(e)}).finally(()=>{if(CRED!==c)return;S.statWait=false;if(S.me&&S.tab==='summary')render()})}
 function bindView(){const m=$('#main');bindRows(m);
+if(S.tab==='summary'&&GHStats){GHStats.bind(m,render,()=>{S.statErr='';loadStats();render()});if(!S.statErr)loadStats()}
 drawInbox();
 m.querySelectorAll('[data-bill]').forEach(x=>x.onclick=async()=>{busyBtn(x,'กำลังเปิด…');try{await sure();billSheet(x.dataset.bill)}catch(e){toast(errMsg(e))}busyBtn(x)});
 m.querySelectorAll('#lnb').forEach(x=>x.onclick=()=>pasteForm(''));
@@ -648,16 +655,17 @@ m.querySelectorAll('[data-cd]').forEach(x=>x.onclick=()=>{S.cd=x.dataset.cd;rend
 m.querySelectorAll('[data-mv]').forEach(x=>x.onclick=()=>{const [y,mo]=S.cm.split('-').map(Number),t=new Date(Date.UTC(y,mo-1+ +x.dataset.mv,1));S.cm=t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1);S.cd='';render()});m.querySelectorAll('[data-ne]').forEach(x=>x.onclick=()=>entryForm(x.dataset.ne));
 const bq=$('#bq');if(bq){bq.oninput=()=>{S.bq=bq.value;fillBL()};fillBL()}
 m.querySelectorAll('[data-bf]').forEach(x=>x.onclick=()=>{S.bf=x.dataset.bf;m.querySelectorAll('[data-bf]').forEach(y=>y.classList.toggle('on',y===x));fillBL()});
-const mm=$('#mm');if(mm)mm.onchange=()=>{if(mm.value){S.mm=mm.value;render()}};const sm=$('#sm');if(sm)sm.onchange=()=>{if(sm.value){S.sm=sm.value;render()}};
+const mm=$('#mm');if(mm)mm.onchange=()=>{if(mm.value){S.mm=mm.value;render()}};const sm=$('#sm');if(sm)sm.onchange=()=>{if(sm.value){S.sm=sm.value;S.sy='';render()}};
 const rf=$('#rf');if(rf)rf.onclick=()=>refresh().then(()=>toast('อัปเดตแล้ว'),e=>toast(errMsg(e)));
 const lo=$('#lo');if(lo)lo.onclick=logout;const cp=$('#cp');if(cp)cp.onclick=changePin;
 const xp=$('#xp');if(xp)xp.onclick=async()=>{busyBtn(xp,'กำลังสร้าง…');try{await sure();const L=monthData(S.sm);await api('exportMonth',{month:S.sm,rows:L.map(x=>[x.date,x.type,x.cat,x.desc,x.method,x.type===TIN?x.amount:'',x.type===TOUT?x.amount:'',x.by])});toast('สร้างแท็บ สรุป '+S.sm+' แล้ว')}catch(e){toast(errMsg(e))}busyBtn(xp)}}
-function logout(){CRED=null;artP=null;delete S.receipts;delete S.events;S.inbox=null;ibAt=0;S.me=null;pick='';fresh=false;refP=null;store.del('gh_cred');store.del(KEEP);drawSync();location.hash='';render();if(LIVE)loadUsers()}
+function logout(){CRED=null;artP=null;delete S.receipts;delete S.events;delete S.stats;S.statWait=S.statOff=false;S.statErr='';S.inbox=null;ibAt=0;S.me=null;pick='';fresh=false;refP=null;store.del('gh_cred');store.del(KEEP);drawSync();location.hash='';render();if(LIVE)loadUsers()}
 $('#role').onclick=()=>{if(S.me&&S.tab!=='home')location.hash='home'};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.me&&!S.me.pinNew&&!$('#sh').classList.contains('on'))refresh().catch(()=>{})});
 $('#demo').hidden=LIVE;
 drawInst();
 const GHEvents=window.GHEventsInit?.({S,$,esc,num,baht,pad,today,addDays,thD,CX,BK,DEP,EPAY,REF,paid,tel,bare,isAdmin,api,sure,isFresh:()=>fresh,isOpen:id=>openB===id,setOpen:id=>{openB=id},openSheet,closeSheet,toast,errMsg,busyBtn,payBlock,bindPay,bindRows});
+const GHStats=window.GHStatsInit?.({S,esc,baht,pad,today,addDays,TM,TMF,CX,roomIds,openSheet});
 (async()=>{S.users=await DEMO.users();
 if(LIVE)try{const u=JSON.parse(store.get('gh_users')||'null');if(Array.isArray(u)&&u.length)S.users=u}catch(e){}
 let c=null;try{c=JSON.parse(store.get('gh_cred')||'null')}catch(e){}
