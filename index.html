@@ -271,7 +271,7 @@ $('#lf').onsubmit=async ev=>{ev.preventDefault();if(!pick){toast('เลือ�
 try{await api('state');try{localStorage.setItem('gh_cred',JSON.stringify(CRED))}catch(e){}location.hash='home'}catch(e){CRED=null;toast(errMsg(e));busyBtn(b)}}}
 function dayInfo(d){const A=S.bookings.filter(b=>b.status!==CX);const nx=addDays(d,1);
 const busy=u=>clash([u],d,nx,'').length>0;
-return{arr:A.filter(b=>b.checkIn===d),dep:A.filter(b=>b.checkOut===d),stay:A.filter(b=>b.checkIn<d&&b.checkOut>d),free:ROOMS.filter(r=>!busy(r.id)),kr:!busy('KR')}}
+return{arr:A.filter(b=>b.checkIn===d),dep:A.filter(b=>b.checkOut===d),stay:A.filter(b=>b.checkIn<d&&b.checkOut>d),free:ROOMS.filter(r=>!busy(r.id))}}
 function alerts(){const d=today(),t1=addDays(d,1),A=S.bookings.filter(b=>b.status!==CX),L=[];
 const a0=A.filter(b=>b.checkIn===d&&b.status===BK),d0=A.filter(b=>b.checkOut<=d&&b.status===IN),a1=A.filter(b=>b.checkIn===t1&&b.status===BK),late=A.filter(b=>b.status===BK&&b.checkIn<d),nd=A.filter(b=>b.status===BK&&b.checkIn<=addDays(d,3)&&paid(b)<num(b.depositDue));
 const fr=dayInfo(d).free.length;
@@ -290,6 +290,9 @@ function alGroup([c,t,rows]){if(!rows)return `<div class="al ${c}">${esc(t)}</di
 const li=x=>`<button class="alr" data-${x.k}="${esc(x.id)}"><span class="grow"><b>${esc(x.name)}</b><span class="mut">${esc(x.sub)}</span></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>`;
 const cut=rows.length>AL_MAX?AL_MAX-1:rows.length,more=rows.slice(cut);
 return `<section class="alg"><h4 class="al ${c}"><span class="grow">${esc(t)}</span><span>${rows.length} ราย</span></h4>${rows.slice(0,cut).map(li).join('')}${more.length?`<details data-al="${esc(t)}" ${S.alOpen?.[t]?'open':''}><summary><span class="m">ดูอีก ${more.length} ราย</span><span class="l">ย่อรายชื่อ</span></summary>${more.map(li).join('')}</details>`:''}</section>`}
+/** ห้องว่างแยกตามบ้านของคืนวันที่ d ใช้ร่วมกันทั้งหน้าแรกและหน้าปฏิทิน */
+function roomBoard(d){const busy=u=>clash([u],d,addDays(d,1),'').length>0,tag=(u,l)=>`<span class="tag ${busy(u)?'cx':'ok'}" style="font-size:14px">${l}</span>`,free=ROOMS.filter(r=>!busy(r.id)).length;
+return `<div class="card"><h3>ห้องว่าง${d===today()?'คืนนี้':'คืนวันที่ '+thD(d)} ${free}/${ROOMS.length} ห้อง</h3>${HOUSES.map(h=>`<div style="margin-top:8px"><span class="mut">${esc(h)}</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:3px">${ROOMS.filter(r=>r.house===h).map(r=>tag(r.id,r.id)).join('')}${h==='บ้านริมน้ำ'?tag('KR','คาราโอเกะ'):''}</div></div>`).join('')}<p class="mut" style="margin:8px 0 0">สีเขียว = ว่าง · สีแดง = มีแขก</p></div>`}
 function vCal(){const m=S.cm,[y,mo]=m.split('-').map(Number),first=m+'-01',dim=new Date(Date.UTC(y,mo,0)).getUTCDate(),lead=(new Date(Date.UTC(y,mo-1,1)).getUTCDay()+6)%7,td=today();
 if(!S.cd||!S.cd.startsWith(m))S.cd=td.startsWith(m)?td:first;
 let cells='';for(let i=0;i<lead;i++)cells+='<span></span>';
@@ -300,13 +303,11 @@ return `<div class="row" style="margin-bottom:10px"><button class="btn" data-mv=
 <div class="card" style="padding:10px"><div class="cg">${['จ','อ','พ','พฤ','ศ','ส','อา'].map(x=>`<span class="wd">${x}</span>`).join('')}${cells}</div>
 <p class="mut" style="margin:8px 0 0"><span class="lg"></span>ว่างหลายห้อง <span class="lg low"></span>ว่าง 1–4 ห้อง <span class="lg full"></span>เต็ม</p></div>
 <h2 style="margin:16px 0 8px">${thD(S.cd)}</h2>
-<div class="card"><h3>ห้องว่างคืนนี้ ${I.free.length}/${ROOMS.length}</h3><p style="margin:6px 0 0;display:flex;flex-wrap:wrap;gap:6px">${I.free.map(r=>`<span class="tag ok" style="font-size:14px">${r.id}</span>`).join('')||'<span class="mut">เต็มทุกห้อง</span>'}${I.kr?'<span class="tag ok" style="font-size:14px">คาราโอเกะ</span>':''}</p></div>
+${roomBoard(S.cd)}
 ${hasEv()?GHEvents.dayCard(S.cd):''}${blk('เข้าพัก',I.arr,'ไม่มีแขกเข้า')}${blk('เช็คเอาท์',I.dep,'ไม่มีแขกออก')}${blk('พักต่อจากคืนก่อน',I.stay,'ไม่มี')}
 ${hasEv()?'<div class="big"><button class="btn p" id="nb">+ จองห้องพัก</button><button class="btn" id="nv">+ จองจัดงาน</button></div>':'<button class="btn p" id="nb" style="width:100%">+ จองวันนี้</button>'}`}
 function vHome(){const d=today(),A=S.bookings.filter(b=>b.status!==CX);
 const ci=A.filter(b=>b.checkIn===d&&b.status===BK),co=A.filter(b=>b.checkOut<=d&&b.status===IN),stay=A.filter(b=>b.status===IN),up=A.filter(b=>b.status===BK&&b.checkIn>d&&b.checkIn<=addDays(d,7)).sort((a,b)=>a.checkIn<b.checkIn?-1:1),late=A.filter(b=>b.status===BK&&b.checkIn<d),nodep=A.filter(b=>b.status===BK&&paid(b)<num(b.depositDue||0)/1||b.status===BK&&paid(b)<=0);
-const busy=u=>clash([u],d,addDays(d,1),'').length>0,free=ROOMS.filter(r=>!busy(r.id));
-const board=HOUSES.map(h=>`<div style="margin-top:8px"><span class="mut">${esc(h)}</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:3px">${ROOMS.filter(r=>r.house===h).map(r=>`<span class="tag ${busy(r.id)?'cx':'ok'}" style="font-size:14px">${r.id}</span>`).join('')}${h==='บ้านริมน้ำ'?`<span class="tag ${busy('KR')?'cx':'ok'}" style="font-size:14px">คาราโอเกะ</span>`:''}</div></div>`).join('');
 return `<p class="mut" style="margin:0 0 10px">วันนี้ ${thD(d)} · สวัสดีคุณ${esc(S.me.name)}</p>
 ${hasEv()?`<div class="big" style="margin-bottom:10px"><button class="btn p" id="nb">+ จองห้องพัก</button><button class="btn p" id="nv">+ จองจัดงาน</button></div><button class="btn" data-ne="${TOUT}" style="width:100%;min-height:54px;margin-bottom:14px">+ รายจ่าย</button>`:`<div class="big"><button class="btn p" id="nb">+ จองใหม่</button><button class="btn" data-ne="${TOUT}">+ รายจ่าย</button></div>`}
 <div id="ibx"></div>
@@ -314,7 +315,7 @@ ${hasEv()?`<div class="big" style="margin-bottom:10px"><button class="btn p" id=
 ${alerts()}
 ${billCard()}
 ${hasEv()?GHEvents.homeCard():''}
-<div class="card"><h3>ห้องว่างคืนนี้ ${free.length}/${ROOMS.length} ห้อง</h3>${board}<p class="mut" style="margin:8px 0 0">สีเขียว = ว่าง · สีแดง = มีแขก</p></div>
+${roomBoard(d)}
 <div class="card"><h3>เช็คอินวันนี้ (${ci.length})</h3>${list(ci,'ไม่มีแขกเข้าวันนี้')}</div>
 <div class="card"><h3>ต้องเช็คเอาท์ (${co.length})</h3>${list(co,'ไม่มีแขกออกวันนี้')}</div>
 <div class="card"><h3>กำลังเข้าพัก (${stay.length})</h3>${list(stay,'ยังไม่มีแขกเข้าพัก')}</div>
