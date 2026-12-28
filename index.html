@@ -127,6 +127,7 @@ document.querySelector('meta[name=theme-color]').content=getComputedStyle(r).get
 <script src="receipt.js"></script>
 <script src="events.js"></script>
 <script src="stats.js"></script>
+<script src="linelog.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -411,17 +412,18 @@ function drawInbox(){const n=$('#ibx');if(!n)return;const I=S.inbox;if(!I){n.inn
 const T=I.items.filter(x=>x.kind==='text'),P=I.items.filter(x=>x.kind==='slip'),A=(I.groups||[]).filter(g=>!g.use);
 n.innerHTML=A.map(g=>`<div class="card"><h3>บอทเข้ากลุ่ม “${esc(g.name)}” แล้ว</h3><p class="mut" style="margin:4px 0 8px">กลุ่มนี้ใช้ส่งอะไร เลือกครั้งเดียว</p><div class="seg" data-g="${esc(g.id)}"><button class="btn" data-gu="cal">ปฏิทินจอง</button><button class="btn" data-gu="slip">สลิป</button><button class="btn" data-gu="no">ไม่ต้องเก็บ</button></div></div>`).join('')
 +(I.askMorning?`<div class="card"><h3>แจ้งเตือนเช็คอิน เช็คเอาท์ ทุก 7 โมงเช้า</h3><p class="mut" style="margin:4px 0 8px">ให้บอทส่งเข้ากลุ่มไหน เลือกครั้งเดียว</p><div class="seg">${I.groups.map(g=>`<button class="btn" data-gm="${esc(g.id)}">${esc(g.name)}</button>`).join('')}</div><p class="mut" style="margin:8px 0 0">ไม่เห็นกลุ่มที่ต้องการ: เชิญบอทเข้ากลุ่มนั้น พิมพ์อะไรก็ได้หนึ่งข้อความ แล้วเปิดแอปใหม่</p></div>`:'')
-+(T.length||P.length?`<div class="card"><h3>มาใหม่จาก LINE รอยืนยัน</h3>${T.length?`<button class="btn p" id="ibt" style="width:100%;min-height:54px;margin-top:10px">ตรวจข้อความจอง (${T.length})</button>`:''}${P.length?`<button class="btn p" id="ibs" style="width:100%;min-height:54px;margin-top:10px">ตรวจสลิป (${P.length})</button>`:''}</div>`:'');
++(T.length||P.length?`<div class="card"><h3>มาใหม่จาก LINE รอยืนยัน</h3>${T.length?`<button class="btn p" id="ibt" style="width:100%;min-height:54px;margin-top:10px">ตรวจข้อความจอง (${T.length})</button>`:''}${P.length?`<button class="btn p" id="ibs" style="width:100%;min-height:54px;margin-top:10px">ตรวจสลิป (${P.length})</button>`:''}${GHLineLog?.button(I)||''}</div>`:GHLineLog?.button(I)?`<div class="card"><h3>ข้อความจาก LINE</h3><p class="mut" style="margin:4px 0 0">ตรวจครบแล้ว ไม่มีรายการรอยืนยัน</p>${GHLineLog.button(I)}</div>`:'');
+const hb=$('#ibh');if(hb)hb.onclick=()=>GHLineLog.open();
 n.querySelectorAll('[data-gu]').forEach(x=>x.onclick=async()=>{busyBtn(x,'กำลังบันทึก…');try{await inboxDo('group',{id:x.parentNode.dataset.g,use:x.dataset.gu});toast('บันทึกแล้ว')}catch(e){toast(errMsg(e));busyBtn(x)}});
 n.querySelectorAll('[data-gm]').forEach(x=>x.onclick=async()=>{busyBtn(x,'กำลังบันทึก…');try{await inboxDo('morning',{id:x.dataset.gm});toast('ตั้งกลุ่มแจ้งเตือนแล้ว')}catch(e){toast(errMsg(e));busyBtn(x)}});
 const wait=(b,fn)=>{if(b)b.onclick=async()=>{busyBtn(b,'กำลังเปิด…');try{await sure();fn()}catch(e){toast(errMsg(e))}busyBtn(b)}};wait($('#ibt'),()=>openTexts(T));wait($('#ibs'),slipList)}
 /** ข้อความใหม่ก่อน ปฏิทินหัวเรื่องเดียวกันใช้ฉบับล่าสุดฉบับเดียว รายการซ้ำข้ามข้อความนับครั้งเดียว */
-function openTexts(T){if(!window.GHParse){toast('โหลดตัวอ่านข้อความไม่สำเร็จ ปิดแล้วเปิดแอปใหม่');return}
-const L=[],head=new Set(),seen=new Set();
+function textBks(T){const L=[],head=new Set(),seen=new Set();
 for(const x of [...T].sort((a,b)=>a.at<b.at?1:-1)){const h=x.text.trim().split('\n')[0].trim();if(x.text.includes('📍')&&!h.includes('📍')){if(head.has(h))continue;head.add(h)}
-for(const m of GHParse.parseBookings(x.text,{today:x.at.slice(0,10),staff:S.users})){if(m.miss.length>=6&&!m.b._dep)continue;const k=[tel(m.b.phone)||bare(m.b.name),m.b.checkIn,unitsOf(m.b).join()].join('|');if(seen.has(k))continue;seen.add(k);L.push(m)}}
-L.ids=T.map(x=>x.id);L.raw=T;if(L.length)msgList(L);else{openSheet(`<div class="row"><h2 class="grow">อ่านข้อความนี้ไม่ออก</h2><button type="button" class="btn" data-x>ปิด</button></div><p class="mut">ถ้าเป็นการจอง ให้กด + จองใหม่ แล้วกรอกเอง</p>${T.map(x=>`<div class="card" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.text)}</div>`).join('')}<button class="btn" id="ibd" style="width:100%">เอาข้อความนี้ออก</button>`);
-const d=$('#ibd');d.onclick=async()=>{busyBtn(d,'กำลังลบออก…');try{await inboxDo('done',{ids:L.ids});closeSheet()}catch(e){toast(errMsg(e));busyBtn(d)}}}}
+for(const m of GHParse.parseBookings(x.text,{today:x.at.slice(0,10),staff:S.users})){if(m.miss.length>=6&&!m.b._dep)continue;const k=[tel(m.b.phone)||bare(m.b.name),m.b.checkIn,unitsOf(m.b).join()].join('|');if(seen.has(k))continue;seen.add(k);L.push(m)}}return L}
+function openTexts(T){if(!window.GHParse){toast('โหลดตัวอ่านข้อความไม่สำเร็จ ปิดแล้วเปิดแอปใหม่');return}
+const L=textBks(T);L.ids=T.map(x=>x.id);L.raw=T;if(L.length)msgList(L);else{openSheet(`<div class="row"><h2 class="grow">อ่านข้อความนี้ไม่ออก</h2><button type="button" class="btn" data-x>ปิด</button></div><p class="mut">ถ้าเป็นการจอง ให้กด + จองใหม่ แล้วกรอกเอง</p>${T.map(x=>`<div class="card" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.text)}</div>`).join('')}<button class="btn" id="ibd" style="width:100%">เอาข้อความนี้ออก</button>`);
+const d=$('#ibd');d.onclick=async()=>{busyBtn(d,'กำลังลบออก…');try{await inboxDo('done',{ids:L.ids,note:'แอปอ่านไม่ออก เอาออกโดยไม่ได้ลงการจองจากหน้านี้'});closeSheet()}catch(e){toast(errMsg(e));busyBtn(d)}}}}
 const atT=s=>thD(s.slice(0,10))+' '+s.slice(11,16)+' น.';
 function slipList(){const P=(S.inbox?.items||[]).filter(x=>x.kind==='slip');if(!P.length){closeSheet();return}
 openSheet(`<div class="row"><h2 class="grow">สลิปจาก LINE (${P.length})</h2><button type="button" class="btn" data-x>ปิด</button></div>${P.map(x=>`<button class="it" data-sl="${esc(x.id)}"><span class="grow"><b>${esc(x.text||'ไม่มีข้อความกำกับ')}</b><br><span class="mut">${esc(x.by)} · ${atT(x.at)}</span></span><span class="tag warn">รอตรวจ</span></button>`).join('')}`);
@@ -495,6 +497,9 @@ async function saveMsg(m){const b=m.b,Q=quote({mode:b.mode,rooms:b.rooms,whole:b
 const rec={name:b.name,phone:b.phone||'',pax:b.pax||'',idType:b.idType||'',idno:b.idno||'',checkIn:b.checkIn,checkOut:b.checkOut,mode:b.mode,rooms:b.mode==='rooms'?b.rooms:[],whole:b.mode==='whole'?b.whole:'',karaoke:b.mode==='rooms'&&!!b.karaoke,xbeds:[],xbPrice:'',discPct:0,roomCharge:Q.room,xbCharge:0,discount:0,total:Q.total,depositDue:Q.dep,source:b.source||'',note:b.note||''};
 rec.room=roomsLabel(rec);await api('saveBooking',{id:'',b:rec})}
 const liveCx=m=>m.cancelled&&m.b.checkOut>today()?S.bookings.find(b=>b.status===BK&&(tel(b.phone)&&tel(b.phone)===tel(m.b.phone)||bare(b.name)===bare(m.b.name))&&over(m,b)&&unitsOf(b).some(u=>unitsOf(m.b).includes(u))):null;
+/** เก็บไว้ในประวัติว่าตอนกดปิดข้อความ ลงการจองครบไหม */
+function doneNote(L,G){const left=[...G.ok,...G.chk],n=left.slice(0,8).map(i=>(L[i].b.name||'ไม่พบชื่อ')+(L[i].b.checkIn?' '+thD(L[i].b.checkIn):'')).join(', ')+(left.length>8?' และอื่น ๆ':'');
+return[L.ids.length>1?`ตรวจพร้อมกัน ${L.ids.length} ข้อความ`:'',`มีในแอป ${G.sv.length+G.old.length} การจอง`,left.length?`ไม่ได้ลง ${left.length}: ${n}`:'',G.past.length?`ผ่านมาแล้วไม่ลง ${G.past.length}`:'',G.cx.length?`ยกเลิก ${G.cx.length}`:''].filter(Boolean).join(' · ')}
 function msgList(L){const G={ok:[],chk:[],old:[],past:[],cx:[],sv:[]};
 L.forEach((m,i)=>{G[m.saved?'sv':m.cancelled?(liveCx(m)?'chk':'cx'):sameBk(m).length&&m.b.checkIn||!unitsOf(m.b).length&&hasEv()&&GHEvents.same(m)?'old':m.b.checkOut&&m.b.checkOut<=today()?'past':ready(m)&&!m.b._dep?'ok':'chk'].push(i)});
 const row=i=>{const m=L[i],b=m.b,why=[...(m.cancelled?['LINE เขียนว่ายกเลิก แต่ในแอปยังจองอยู่ แตะเพื่อเปิดการจองเดิม']:[]),...msgIssues(m).slice(0,1),...m.warn,...(m.b.phone?[]:['ไม่มีเบอร์โทร'])][0];return `<button class="it" data-mi="${i}" ${m.saved?'disabled':''}><span class="rm">${esc(b.mode==='whole'||b.rooms.length||b.karaoke?rmShort(b):'?')}</span><span class="grow"><b>${esc(b.name||'ไม่พบชื่อ')}</b><br><span class="mut">${b.checkIn?thD(b.checkIn):'ไม่พบวันเข้า'} → ${b.checkOut?thD(b.checkOut):'ไม่พบวันออก'}<br>${esc(roomsLabel(b)||'ไม่พบห้อง')}${!m.saved&&G.chk.includes(i)&&why?`<br><span style="color:var(--out)">${esc(why)}</span>`:''}</span></span>${b._paid?`<span class="tag ${b._paid==='full'?'ok':'warn'}">${b._paid==='full'?'จ่ายครบ':'มัดจำ'}</span>`:''}</button>`};
@@ -504,7 +509,7 @@ openSheet(`<div class="row"><h2 class="grow">พบ ${L.length} การจอ�
 ${money?'<div class="warnbox">ข้อความไม่ได้บอกยอดเงินที่รับ แอปจึงเก็บคำว่า จ่ายครบ หรือ มัดจำแล้ว ไว้ในหมายเหตุ และยังแสดงเป็นยอดค้าง จนกว่าจะใส่ยอดในการจองนั้น</div>':''}
 ${G.ok.length?`<button type="button" class="btn p" id="ma" style="width:100%;min-height:54px;margin-top:12px">บันทึก ${G.ok.length} รายการที่พร้อม</button>`:!G.chk.length?'<div class="al ok" style="margin-top:12px">ไม่มีรายการใหม่ที่ต้องบันทึก</div>':''}
 ${sec('chk','ต้องตรวจก่อน แตะเพื่อเปิด')}${sec('ok','พร้อมบันทึก')}${fold('sv','บันทึกแล้ว')}${fold('old','มีในระบบแล้ว ไม่ลงซ้ำ')}${fold('past','ผ่านมาแล้ว ไม่ลงให้')}${fold('cx','ยกเลิก ไม่ลงให้')}${L.ids?`<button type="button" class="btn" id="mdn" style="width:100%;margin-top:14px">${G.ok.length+G.chk.length?'ไม่ลงที่เหลือ เอาข้อความนี้ออก':'เสร็จแล้ว ปิดรายการนี้'}</button>`:''}`);
-const mdn=$('#mdn');if(mdn)mdn.onclick=async()=>{if(G.ok.length+G.chk.length&&mdn.dataset.ok!=='1'){mdn.dataset.ok='1';mdn.textContent='แตะอีกครั้งเพื่อยืนยัน';return}busyBtn(mdn,'กำลังปิด…');try{await inboxDo('done',{ids:L.ids});closeSheet()}catch(e){toast(errMsg(e));busyBtn(mdn)}};
+const mdn=$('#mdn');if(mdn)mdn.onclick=async()=>{if(G.ok.length+G.chk.length&&mdn.dataset.ok!=='1'){mdn.dataset.ok='1';mdn.textContent='แตะอีกครั้งเพื่อยืนยัน';return}busyBtn(mdn,'กำลังปิด…');try{await inboxDo('done',{ids:L.ids,note:doneNote(L,G)});closeSheet()}catch(e){toast(errMsg(e));busyBtn(mdn)}};
 $('#sh').querySelectorAll('[data-mi]').forEach(x=>x.onclick=()=>{const m=L[+x.dataset.mi],cx=liveCx(m);if(cx){bookingDetail(cx.id);return}openMsg(m,()=>{m.saved=true;msgList(L)})});
 const ma=$('#ma');if(ma)ma.onclick=async()=>{let n=0,bad=0;ma.disabled=true;$('#sh').querySelectorAll('[data-mi]').forEach(x=>x.disabled=true);
 for(const i of G.ok){const m=L[i];ma.textContent=`กำลังบันทึก ${n+1}/${G.ok.length}…`;if(sameBk(m).length||!ready(m)){bad++;continue}try{await saveMsg(m);m.saved=true;n++}catch(e){m.warn.push('บันทึกไม่สำเร็จ: '+errMsg(e));bad++;if(/เชื่อมต่อ/.test(errMsg(e)))break}}
@@ -744,6 +749,7 @@ $('#demo').hidden=LIVE;
 drawInst();
 const GHEvents=window.GHEventsInit?.({S,$,esc,num,baht,pad,today,addDays,thD,CX,BK,DEP,EPAY,REF,paid,tel,bare,isAdmin,api,sure,isFresh:()=>fresh,isOpen:id=>openB===id,setOpen:id=>{openB=id},openSheet,closeSheet,toast,errMsg,busyBtn,payBlock,bindPay,bindRows});
 const GHStats=window.GHStatsInit?.({S,esc,baht,pad,today,addDays,TM,TMF,CX,roomIds,openSheet});
+const GHLineLog=window.GHLineLogInit?.({S,$,esc,baht,num,today,dayN,thD,atT,TMF,DEP,REF,deals,detail,sure,errMsg,toast,openSheet,inboxCall,openTexts,slipForm,textBks,msgList,chart:L=>GHStats?.chart?.(L)||''});
 (async()=>{S.users=await DEMO.users();
 if(LIVE)try{const u=JSON.parse(store.get('gh_users')||'null');if(Array.isArray(u)&&u.length)S.users=u}catch(e){}
 let c=null;try{c=JSON.parse(store.get('gh_cred')||'null')}catch(e){}

@@ -47,4 +47,4 @@ ${UNITS.filter(u=>o[u]?.length).map(u=>`<div class="it" style="cursor:default"><
 <p class="mut">${m<=last?'ที่มา: แท็บ Stats ใน Google Sheet แก้ตัวเลขได้ที่นั่น':'ที่มา: การจองในแอป ไม่รวมที่ยกเลิก'+(m===today().slice(0,7)?' รวมคืนที่จองไว้ถึงสิ้นเดือน':'')}</p>`)}
 function bind(root,render,load){const q=(s,f)=>root.querySelectorAll(s).forEach(x=>x.onclick=()=>f(x.dataset));
   q('button[data-sm]',d=>detail(d.sm));q('[data-sy]',d=>{S.sy=d.sy;render()});q('[data-sv]',d=>{S.sv=d.sv;render()});q('[data-st-re]',load)}
-return{on,card,month,bind}};
+return{on,card,month,bind,chart}};
