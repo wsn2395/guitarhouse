@@ -19,25 +19,31 @@ function all(){const old={},app={},now=today().slice(0,7);
   return{by:old,last}}
 /** 1,2,3,7 -> 1–3, 7 */
 function span(a){const L=[];for(const d of a){const x=L[L.length-1];if(x&&x[1]===d-1)x[1]=d;else L.push([d,d])}return L.map(([a,b])=>a===b?a:a+'–'+b).join(', ')}
-const bar=(l,v,max,extra='')=>`<span style="flex:none;width:68px">${l}</span><span class="grow"><span class="bar" style="display:block;margin:0"><i style="width:${v?Math.max(2,v/max*100):0}%;background:var(--pri)"></i></span>${extra}</span><span class="amt" style="flex:none;min-width:36px">${baht(v)}</span>`;
+/** กราฟแท่งแนวตั้ง L=[{l:ป้าย,v:ค่า,m:เดือนที่กดดูได้,t:คำอ่าน,soft:ยังไม่จบเดือน}] ตัวเลขอยู่บนแท่งทุกแท่ง */
+function chart(L){const mx=Math.max(1,...L.map(x=>x.v)),H=150;
+  return `<div style="display:flex;margin-top:12px">${L.map(x=>{const c=`<span style="display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:${H+22}px;border-bottom:1px solid var(--line)"><b style="font-size:12px;line-height:20px;font-variant-numeric:tabular-nums">${baht(x.v)}</b><i style="display:block;width:68%;max-width:24px;height:${x.v?Math.max(2,Math.round(x.v/mx*H)):0}px;background:var(--pri);border-radius:4px 4px 0 0${x.soft?';opacity:.45':''}"></i></span><span class="mut" style="display:block;font-size:11px;line-height:22px;white-space:nowrap">${x.l}</span>`,st='flex:1 1 0;min-width:0;padding:0;text-align:center;color:inherit;font:inherit';
+    return x.m?`<button data-sm="${x.m}" title="${x.t}" aria-label="${x.t} ดูรายห้อง" style="${st};border:0;background:none;cursor:pointer">${c}</button>`:`<div title="${x.t}" style="${st}">${c}</div>`}).join('')}</div>`}
+const short=u=>u===TH?'ไทย':u;
 /** ยอดของเดือนเดียว ใช้ในการ์ด "การเข้าพัก" คืน null ถ้าไม่มีข้อมูล */
 function month(m){const A=all(),o=A.by[m];if(!o)return null;const n=sum(o),d=dim(m);return{n,cap:d*UNITS.length,pct:pct(n,d),old:m<=A.last}}
 function card(){if(!on())return S.statErr?`<div class="card"><h3>สถิติห้องพัก</h3><p class="mut">${esc(S.statErr)}</p><button class="btn" data-st-re style="width:100%">ลองใหม่</button></div>`:!S.statOff?'<div class="card"><h3>สถิติห้องพัก</h3><div class="empty">กำลังโหลด…</div></div>':'';
   const {by}=all(),now=today().slice(0,7),years=[...new Set(Object.keys(by).map(m=>m.slice(0,4)))].sort();if(!years.length)return'';
   const want=S.sy||S.sm.slice(0,4),y=years.includes(want)?want:years[years.length-1],ms=Object.keys(by).filter(m=>m.startsWith(y)).sort(),done=ms.filter(m=>m<now);
   const tot=done.reduce((s,m)=>s+sum(by[m]),0),days=done.reduce((s,m)=>s+dim(m),0),room=S.sv==='room';
-  let rows;if(room){const v=UNITS.map(u=>[u,done.reduce((s,m)=>s+(by[m][u]?.length||0),0)]),mx=Math.max(1,...v.map(x=>x[1]));rows=v.map(([u,n])=>`<div class="it" style="cursor:default">${bar(name(u),n,mx)}</div>`).join('')}
-  else{const mx=Math.max(1,...ms.map(m=>sum(by[m])));rows=ms.map(m=>`<button class="it" data-sm="${m}" aria-label="${title(m)} ${sum(by[m])} ห้อง-คืน ดูรายห้อง">${bar(TM[+m.slice(5)-1],sum(by[m]),mx,m===now?'<small class="mut">ยังไม่จบเดือน</small>':'')}<span class="mut" aria-hidden="true">›</span></button>`).join('')}
+  const rows=chart(room?UNITS.map(u=>{const v=done.reduce((s,m)=>s+(by[m][u]?.length||0),0);return{l:short(u),v,t:`${name(u)} ${v} ห้อง-คืน`}})
+    :ms.map(m=>{const v=sum(by[m]);return{l:TM[+m.slice(5)-1],v,m,t:`${title(m)} ${v} ห้อง-คืน`,soft:m===now}}));
   return `<div class="card"><h3>สถิติห้องพัก ปี ${+y+543}</h3>
 ${years.length>1?`<div class="chips" style="margin-top:10px">${years.map(k=>`<button class="btn ${k===y?'on':''}" data-sy="${k}">${+k+543}</button>`).join('')}</div>`:''}
 ${done.length?`<p style="margin:6px 0 0">รวม <b>${baht(tot)}</b> ห้อง-คืน ใน ${done.length} เดือนที่จบแล้ว<br>อัตราเข้าพักเฉลี่ย <b>${pct(tot,days)}</b></p>`:''}
 <div class="seg" style="margin:10px 0 4px"><button class="btn ${room?'':'on'}" data-sv="">รายเดือน</button><button class="btn ${room?'on':''}" data-sv="room">รายห้อง</button></div>
 ${room&&!done.length?'<div class="empty">ยังไม่มีเดือนที่จบแล้ว</div>':rows}
-<p class="mut" style="margin:8px 0 0">${room?'รวมเฉพาะเดือนที่จบแล้ว ':'แตะเดือนเพื่อดูรายห้อง '}อัตราเข้าพัก = ห้อง-คืน ÷ (จำนวนวัน × 13) เรือนไทย G7 กับ G8 นับรวมเป็น 1</p></div>`}
-function detail(m){const {by,last}=all(),o=by[m];if(!o)return;const n=sum(o),d=dim(m),mx=Math.max(1,...UNITS.map(u=>o[u]?.length||0)),p=(+m.slice(0,4)-1)+m.slice(4);
+<p class="mut" style="margin:8px 0 0">${room?'รวมเฉพาะเดือนที่จบแล้ว ':'แตะแท่งเพื่อดูรายห้อง '+(ms.includes(now)?'แท่งสีจางคือเดือนที่ยังไม่จบ ':'')}อัตราเข้าพัก = ห้อง-คืน ÷ (จำนวนวัน × 13) เรือนไทย G7 กับ G8 นับรวมเป็น 1</p></div>`}
+function detail(m){const {by,last}=all(),o=by[m];if(!o)return;const n=sum(o),d=dim(m),p=(+m.slice(0,4)-1)+m.slice(4);
   openSheet(`<div class="row"><h2 class="grow">${title(m)}</h2><button type="button" class="btn" data-x>ปิด</button></div>
 <p style="margin:8px 0">รวม <b>${baht(n)}</b> ห้อง-คืน · อัตราเข้าพัก <b>${pct(n,d)}</b>${by[p]?`<br>ปีก่อนเดือนเดียวกัน <b>${baht(sum(by[p]))}</b> ห้อง-คืน`:''}</p>
-${UNITS.map(u=>`<div class="it" style="cursor:default">${bar(name(u),o[u]?.length||0,mx,o[u]?.length?`<small class="mut">วันที่ ${span(o[u])}</small>`:'')}</div>`).join('')}
+${chart(UNITS.map(u=>({l:short(u),v:o[u]?.length||0,t:`${name(u)} ${o[u]?.length||0} คืน`})))}
+<h3 style="margin:16px 0 4px">วันที่มีคนพัก</h3>
+${UNITS.filter(u=>o[u]?.length).map(u=>`<div class="it" style="cursor:default"><span style="flex:none;width:68px">${name(u)}</span><span class="grow mut">${span(o[u])}</span><span class="amt" style="flex:none">${o[u].length}</span></div>`).join('')||'<div class="empty">ไม่มีคนพัก</div>'}
 <p class="mut">${m<=last?'ที่มา: แท็บ Stats ใน Google Sheet แก้ตัวเลขได้ที่นั่น':'ที่มา: การจองในแอป ไม่รวมที่ยกเลิก'+(m===today().slice(0,7)?' รวมคืนที่จองไว้ถึงสิ้นเดือน':'')}</p>`)}
 function bind(root,render,load){const q=(s,f)=>root.querySelectorAll(s).forEach(x=>x.onclick=()=>f(x.dataset));
   q('button[data-sm]',d=>detail(d.sm));q('[data-sy]',d=>{S.sy=d.sy;render()});q('[data-sv]',d=>{S.sv=d.sv;render()});q('[data-st-re]',load)}
