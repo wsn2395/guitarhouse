@@ -80,6 +80,10 @@ nav a.on{color:var(--pri);font-weight:600}nav svg{width:24px;height:24px}
 .cd .ev{background:var(--acc);color:#2b1a12}
 .cd.low{background:light-dark(#fde7c4,#4a3616)}.cd.full{background:light-dark(#f6d6d3,#47201c)}.cd.td{border:2px solid var(--acc)}.cd.sel{outline:3px solid var(--pri);outline-offset:1px}
 .lg{display:inline-block;width:12px;height:12px;border-radius:3px;background:light-dark(#e3f3ea,#183528);border:1px solid var(--line);margin:0 4px 0 8px;vertical-align:-1px}.lg.low{background:light-dark(#fde7c4,#4a3616)}.lg.full{background:light-dark(#f6d6d3,#47201c)}
+.alg{margin-top:14px}.alg .al{display:flex;gap:10px;align-items:baseline;margin:0;font-weight:600;font-size:16px}.alg .al span:last-child{white-space:nowrap}
+.alr{display:flex;gap:10px;align-items:center;width:100%;min-height:52px;padding:8px 10px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.alr b,.alr .mut{display:block;overflow-wrap:anywhere;line-height:1.45}.alr b{font-weight:600}.alr svg{color:var(--mut);flex:none}.alr:focus-visible,.alg summary:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.alg summary{min-height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--pri);font-weight:600;list-style:none}.alg summary::-webkit-details-marker{display:none}.alg details[open] .m,.alg details:not([open]) .l{display:none}
+.alf{margin:14px 0 0;padding:0 10px}
 .al{padding:8px 10px;border-radius:9px;margin-top:6px;background:var(--soft);font-size:15px}.al.ok{background:light-dark(#d8f0e2,#173a28)}.al.warn{background:light-dark(#fde7c4,#4a3616)}.al.cx{background:light-dark(#f6d6d3,#47201c)}
 nav a{font-size:11px}
 #inst{max-width:640px;margin:auto;padding:14px 14px 0}#inst .card{margin:0;border:2px solid var(--acc)}
@@ -270,14 +274,21 @@ return{arr:A.filter(b=>b.checkIn===d),dep:A.filter(b=>b.checkOut===d),stay:A.fil
 function alerts(){const d=today(),t1=addDays(d,1),A=S.bookings.filter(b=>b.status!==CX),L=[];
 const a0=A.filter(b=>b.checkIn===d&&b.status===BK),d0=A.filter(b=>b.checkOut<=d&&b.status===IN),a1=A.filter(b=>b.checkIn===t1&&b.status===BK),late=A.filter(b=>b.status===BK&&b.checkIn<d),nd=A.filter(b=>b.status===BK&&b.checkIn<=addDays(d,3)&&paid(b)<num(b.depositDue));
 const fr=dayInfo(d).free.length;
+const row=(b,sub)=>({k:'b',id:b.id,name:b.name,sub}),byIn=(x,y)=>String(x.checkIn).localeCompare(String(y.checkIn)),inD=b=>'เข้าพัก '+thD(b.checkIn);
 if(hasEv())L.push(...GHEvents.alertLines());
-if(a0.length)L.push(['ok',`วันนี้มีแขกเข้า ${a0.length} ราย: ${a0.map(b=>b.name+' ('+rmShort(b)+')').join(', ')}`]);
-if(d0.length)L.push(['warn',`ต้องเช็คเอาท์วันนี้ ${d0.length} ราย: ${d0.map(b=>b.name).join(', ')}`]);
-if(a1.length)L.push(['',`พรุ่งนี้มีแขกเข้า ${a1.length} ราย: ${a1.map(b=>b.name+' ('+rmShort(b)+')').join(', ')}`]);
-if(nd.length)L.push(['cx',`มัดจำยังไม่ครบ และจะเข้าพักใน 3 วัน: ${nd.map(b=>b.name).join(', ')}`]);
-if(late.length)L.push(['cx',`เลยวันเข้าพักแต่ยังไม่เช็คอิน: ${late.map(b=>b.name).join(', ')}`]);
-L.push(['',`คืนนี้ว่าง ${fr} จาก ${ROOMS.length} ห้อง`]);
-return `<div class="card"><h3>แจ้งเตือน</h3>${L.map(([c,t])=>`<div class="al ${c}">${esc(t)}</div>`).join('')}</div>`}
+if(a0.length)L.push(['ok','แขกเข้าวันนี้',a0.map(b=>row(b,roomsLabel(b)))]);
+if(d0.length)L.push(['warn','ต้องเช็คเอาท์วันนี้',d0.map(b=>row(b,roomsLabel(b)))]);
+if(a1.length)L.push(['','แขกเข้าพรุ่งนี้',a1.map(b=>row(b,roomsLabel(b)))]);
+if(nd.length)L.push(['cx','มัดจำยังไม่ครบ เข้าพักใน 3 วัน',nd.sort(byIn).map(b=>row(b,inD(b)))]);
+if(late.length)L.push(['cx','เลยวันเข้าพัก ยังไม่เช็คอิน',late.sort(byIn).map(b=>row(b,inD(b)))]);
+return `<div class="card"><h3>แจ้งเตือน</h3>${L.map(alGroup).join('')}<p class="alf">คืนนี้ว่าง <b>${fr}</b> จาก ${ROOMS.length} ห้อง</p></div>`}
+/** หนึ่งเรื่องหนึ่งกลุ่ม หนึ่งชื่อหนึ่งบรรทัด กดชื่อเพื่อเปิดรายการ ถ้ายาวเกิน 4 ชื่อให้พับส่วนที่เหลือ
+    ถ้าไม่มี rows คือ events.js ตัวเก่าที่ยังค้างในเครื่อง ให้แสดงเป็นข้อความแบบเดิม */
+const AL_MAX=4;
+function alGroup([c,t,rows]){if(!rows)return `<div class="al ${c}">${esc(t)}</div>`;
+const li=x=>`<button class="alr" data-${x.k}="${esc(x.id)}"><span class="grow"><b>${esc(x.name)}</b><span class="mut">${esc(x.sub)}</span></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>`;
+const cut=rows.length>AL_MAX?AL_MAX-1:rows.length,more=rows.slice(cut);
+return `<section class="alg"><h4 class="al ${c}"><span class="grow">${esc(t)}</span><span>${rows.length} ราย</span></h4>${rows.slice(0,cut).map(li).join('')}${more.length?`<details data-al="${esc(t)}" ${S.alOpen?.[t]?'open':''}><summary><span class="m">ดูอีก ${more.length} ราย</span><span class="l">ย่อรายชื่อ</span></summary>${more.map(li).join('')}</details>`:''}</section>`}
 function vCal(){const m=S.cm,[y,mo]=m.split('-').map(Number),first=m+'-01',dim=new Date(Date.UTC(y,mo,0)).getUTCDate(),lead=(new Date(Date.UTC(y,mo-1,1)).getUTCDay()+6)%7,td=today();
 if(!S.cd||!S.cd.startsWith(m))S.cd=td.startsWith(m)?td:first;
 let cells='';for(let i=0;i<lead;i++)cells+='<span></span>';
@@ -638,6 +649,7 @@ try{await api('saveEntry',{id:n?'':e.id,e:{type:e.type,date:d.date,amount:num(d.
 const del=$('#ed');if(del)del.onclick=async()=>{if(del.dataset.ok!=='1'){del.dataset.ok='1';del.textContent='แตะอีกครั้งเพื่อยืนยันการลบ';return}try{await api('delEntry',{id:e.id});toast('ลบแล้ว');closeSheet()}catch(er){toast(errMsg(er))}}}
 function bindRows(root){root.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>bookingDetail(x.dataset.b));root.querySelectorAll('[data-v]').forEach(x=>x.onclick=()=>GHEvents.detail(x.dataset.v));root.querySelectorAll('[data-e]').forEach(x=>x.onclick=async()=>{if(!fresh){toast('กำลังดึงข้อมูลล่าสุด…');try{await sure()}catch(e){toast(errMsg(e));return}if(!S.me||$('#sh').classList.contains('on'))return}const e=S.entries.find(q=>q.id===x.dataset.e);if(e)entryForm(e.type,e)})}
 function bindView(){const m=$('#main');bindRows(m);
+m.querySelectorAll('[data-al]').forEach(x=>x.ontoggle=()=>{(S.alOpen=S.alOpen||{})[x.dataset.al]=x.open});
 drawInbox();
 m.querySelectorAll('[data-bill]').forEach(x=>x.onclick=async()=>{busyBtn(x,'กำลังเปิด…');try{await sure();billSheet(x.dataset.bill)}catch(e){toast(errMsg(e))}busyBtn(x)});
 m.querySelectorAll('#lnb').forEach(x=>x.onclick=()=>pasteForm(''));

@@ -34,10 +34,11 @@ const list=(a,t)=>a.length?a.map(row).join(''):`<div class="empty">${t}</div>`;
 
 /* ---------- ส่วนที่แทรกในหน้าอื่น ---------- */
 function alertLines(){const L=[],d=dues(),late=d.filter(o=>o.x[0].late),soon=d.filter(o=>!o.x[0].late),t=onDay(today()),t1=onDay(addDays(today(),1));
-  if(t.length)L.push(['ok','วันนี้มีงาน: '+t.map(e=>e.name+(label(e)?' ('+label(e)+')':'')).join(', ')]);
-  if(t1.length)L.push(['','พรุ่งนี้มีงาน: '+t1.map(e=>e.name+(label(e)?' ('+label(e)+')':'')).join(', ')]);
-  if(late.length)L.push(['cx','งวดค่าจัดงานเลยกำหนด: '+late.map(o=>o.e.name+' '+baht(sum(o.x.filter(x=>x.late).map(x=>({amount:x.left}))))).join(', ')]);
-  if(soon.length)L.push(['warn','งวดค่าจัดงานครบกำหนดใน 7 วัน: '+soon.map(o=>o.e.name+' '+baht(o.x[0].left)+' ('+thD(o.x[0].due)+')').join(', ')]);
+  const r=(e,sub)=>({k:'v',id:e.id,name:e.name,sub});
+  if(t.length)L.push(['ok','งานจัดเลี้ยงวันนี้',t.map(e=>r(e,label(e)||'ไม่ระบุสถานที่'))]);
+  if(t1.length)L.push(['','งานจัดเลี้ยงพรุ่งนี้',t1.map(e=>r(e,label(e)||'ไม่ระบุสถานที่'))]);
+  if(late.length)L.push(['cx','งวดค่าจัดงานเลยกำหนด',late.map(o=>r(o.e,'ค้าง '+baht(sum(o.x.filter(x=>x.late).map(x=>({amount:x.left}))))))]);
+  if(soon.length)L.push(['warn','งวดค่าจัดงาน ครบกำหนดใน 7 วัน',soon.map(o=>r(o.e,baht(o.x[0].left)+' · ครบกำหนด '+thD(o.x[0].due)))]);
   return L}
 function homeCard(){const a=upcoming(30);return a.length?`<div class="card"><h3>งานจัดเลี้ยงใน 30 วัน (${a.length})</h3>${list(a,'')}</div>`:''}
 const dayCard=d=>{const a=onDay(d);return a.length?`<div class="card"><h3>งานจัดเลี้ยง (${a.length})</h3>${list(a,'')}</div>`:''};
