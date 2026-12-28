@@ -749,7 +749,7 @@ $('#demo').hidden=LIVE;
 drawInst();
 const GHEvents=window.GHEventsInit?.({S,$,esc,num,baht,pad,today,addDays,thD,CX,BK,DEP,EPAY,REF,paid,tel,bare,isAdmin,api,sure,isFresh:()=>fresh,isOpen:id=>openB===id,setOpen:id=>{openB=id},openSheet,closeSheet,toast,errMsg,busyBtn,payBlock,bindPay,bindRows});
 const GHStats=window.GHStatsInit?.({S,esc,baht,pad,today,addDays,TM,TMF,CX,roomIds,openSheet});
-const GHLineLog=window.GHLineLogInit?.({S,$,esc,baht,num,today,dayN,thD,atT,TMF,DEP,REF,deals,detail,sure,errMsg,toast,openSheet,inboxCall,openTexts,slipForm,textBks,msgList,chart:L=>GHStats?.chart?.(L)||''});
+const GHLineLog=window.GHLineLogInit?.({S,$,esc,baht,num,today,dayN,thD,atT,TMF,DEP,REF,deals,detail,sure,errMsg,toast,openSheet,inboxCall,openTexts,slipForm,textBks,msgList});
 (async()=>{S.users=await DEMO.users();
 if(LIVE)try{const u=JSON.parse(store.get('gh_users')||'null');if(Array.isArray(u)&&u.length)S.users=u}catch(e){}
 let c=null;try{c=JSON.parse(store.get('gh_cred')||'null')}catch(e){}

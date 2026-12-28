@@ -1,6 +1,6 @@
 /* ประวัติการยืนยันรายการจาก LINE (หลังบ้าน LineBot v7 ขึ้นไป เห็นเฉพาะผู้ดูแล ถ้ายังเป็นตัวเก่า S.inbox.hist จะไม่มี และปุ่มจะไม่แสดง)
    ใครกดและเมื่อไหร่มาจากแท็บ Inbox ในชีท ส่วนยอดเงินเทียบกับรายการเงินในแอปตอนนี้ จึงรู้ว่าสลิปที่ยืนยันแล้วยังมียอดอยู่ไหม */
-window.GHLineLogInit=({S,$,esc,baht,num,today,dayN,thD,atT,TMF,DEP,REF,deals,detail,sure,errMsg,toast,openSheet,inboxCall,openTexts,slipForm,textBks,msgList,chart})=>{
+window.GHLineLogInit=({S,$,esc,baht,num,today,dayN,thD,atT,TMF,DEP,REF,deals,detail,sure,errMsg,toast,openSheet,inboxCall,openTexts,slipForm,textBks,msgList})=>{
 const NEW='รอตรวจ',DONE='เสร็จแล้ว',SKIP='ไม่ใช้',GONE='ผู้ส่งยกเลิกข้อความ';
 const mName=m=>{const [y,k]=m.split('-').map(Number);return TMF[k-1]+' '+(y+543)};
 let month='',show='all',data=null;
@@ -26,7 +26,7 @@ function draw(){const A=data.items.map(x=>({x,v:look(x)})).sort((a,b)=>a.x.at<b.
   if(!F.some(f=>f[0]===show))show='all';let day='';const L=A.filter(a=>show==='all'||a.v.k===show);
   openSheet(`${top()}<label for="lm">เดือนที่ส่งใน LINE</label><select id="lm">${ms.map(m=>`<option value="${m}" ${m===month?'selected':''}>${mName(m)}</option>`).join('')}</select>
 <div class="kpi" style="margin-top:12px"><div><span class="mut">ส่งเข้ามา</span><b>${A.length}</b></div><div><span class="mut">กดตรวจแล้ว</span><b>${A.filter(a=>a.v.p).length}</b></div><div><span class="mut">ยังรอตรวจ</span><b ${n('wait')?'style="color:var(--out)"':''}>${n('wait')}</b></div></div>
-${W.length?`<div class="card"><h3>ใครกดตรวจกี่รายการ</h3>${chart(W.map(([l,v])=>({l:esc(l),v,t:`${esc(l)} ${v} รายการ`})))}</div>`:''}
+${W.length?`<p style="margin:0 0 12px"><span class="mut">คนกดตรวจ</span> ${W.map(([l,v])=>`<span style="white-space:nowrap">${esc(l)} <b>${v}</b></span>`).join(' · ')}</p>`:''}
 ${A.length?`<div class="chips">${F.map(f=>`<button type="button" class="btn ${f[0]===show?'on':''}" data-lf="${f[0]}">${f[1]} (${f[2]})</button>`).join('')}</div>`:'<div class="empty">เดือนนี้ไม่มีรายการจาก LINE</div>'}
 ${L.map(({x,v})=>{const d=x.at.slice(0,10),h=d===day?'':`<h3 style="margin:16px 0 4px">${thD(d)}</h3>`;day=d;
 return `${h}<button type="button" class="it" data-li="${esc(x.id)}" style="align-items:flex-start${h?';border-top:0':''}"><span class="grow" style="overflow-wrap:anywhere"><b>${esc(head(x))}</b><br><span class="mut">${x.kind==='slip'?'สลิป':'ข้อความจอง'}จาก ${esc(x.by||'ไม่ทราบชื่อ')} · ${esc(x.at.slice(11,16))} น.<br>${esc(v.who)}${v.res?`<br><span style="color:var(--${v.k==='lost'?'out':'ink'})">${esc(v.res)}</span>`:''}</span></span><span class="tag ${v.c}">${v.tag}</span></button>`}).join('')}`);
