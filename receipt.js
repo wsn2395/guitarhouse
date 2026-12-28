@@ -54,9 +54,15 @@ function fonts(){return fontP=fontP||(async()=>{
 if(!document.querySelector('#rcf'))await new Promise(ok=>{const l=document.createElement('link');l.id='rcf';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai+Looped:wght@400;700&display=swap';l.onload=l.onerror=ok;setTimeout(ok,6000);document.head.append(l)});
 const t='กขคที่ Aa1';await Promise.race([Promise.all([400,700].map(w=>document.fonts.load(w+' 16px "IBM Plex Sans Thai Looped"',t))).catch(()=>{}),new Promise(ok=>setTimeout(ok,6000))]);
 if(!document.fonts.check('16px "IBM Plex Sans Thai Looped"',t)){fontP=null;document.querySelector('#rcf')?.remove()}})()}
+/** ความกว้างข้อความ วัดจากหน้าเว็บแทน canvas เพราะ iOS 26.5 ขึ้นไปวัดภาษาไทยใน canvas ผิด (bugs.webkit.org 316186) */
+let ruler=null;
+function wide(font,t){t=String(t);if(!t)return 0;if(!ruler||!ruler.isConnected){ruler=document.createElement('span');ruler.setAttribute('aria-hidden','true');ruler.style.cssText='position:absolute;left:0;top:-9999px;white-space:pre;visibility:hidden;letter-spacing:normal;word-spacing:normal';document.body.append(ruler)}
+ruler.style.font=font;ruler.textContent=t;return ruler.getBoundingClientRect().width}
 function page(){const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.scale(K,K);
-const T=(t,x,y,o={})=>{g.font=(o.i?'italic ':'')+(o.b?700:400)+' '+(o.s||16)+'px '+FONT;g.fillStyle=o.c||'#111';g.textAlign=o.a||'left';g.textBaseline='alphabetic';let s=o.s||16;
-if(o.w)while(g.measureText(t).width>o.w&&s>8){s-=.5;g.font=(o.i?'italic ':'')+(o.b?700:400)+' '+s+'px '+FONT}g.fillText(t,x,y)};
+const T=(t,x,y,o={})=>{g.font=(o.i?'italic ':'')+(o.b?700:400)+' '+(o.s||16)+'px '+FONT;g.fillStyle=o.c||'#111';g.textAlign='left';g.textBaseline='alphabetic';let s=o.s||16;
+if(o.w)while(wide(g.font,t)>o.w&&s>8){s-=.5;g.font=(o.i?'italic ':'')+(o.b?700:400)+' '+s+'px '+FONT}
+// จัดกลางหรือชิดขวาเอง แล้ววาดชิดซ้ายเสมอ
+g.fillText(t,o.a==='center'?x-wide(g.font,t)/2:o.a==='right'?x-wide(g.font,t):x,y)};
 const line=(x1,y1,x2,y2,c='#c9c9c9',w=2.5)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()};
 const box=(x,y,w,h)=>{g.strokeStyle=NAVY;g.lineWidth=1.5;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,14):g.rect(x,y,w,h);g.stroke()};
 const dots=(x,y,nx,ny,dx,dy,r)=>{g.fillStyle=TAN;for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){g.beginPath();g.arc(x+i*dx,y+j*dy,r,0,7);g.fill()}};
@@ -65,7 +71,7 @@ return{c,g,T,line,box,dots,shape}}
 /** ตัดบรรทัดที่ช่องว่างก่อน ถ้าคำเดียวยาวเกินค่อยตัดกลางคำ */
 function wrap(g,t,w,size){g.font='400 '+size+'px '+FONT;const out=[];
 for(const para of String(t).split('\n')){let cur='';const seg=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter('th',{granularity:'word'}).segment(para)].map(x=>x.segment):para.split(/(?<=\s)/);
-for(const s of seg){if(cur&&g.measureText((cur+s).trimEnd()).width>w){out.push(cur.trim());cur=s.trimStart()}else cur+=s}
+for(const s of seg){if(cur&&wide(g.font,(cur+s).trimEnd())>w){out.push(cur.trim());cur=s.trimStart()}else cur+=s}
 out.push(cur.trim())}return out}
 function header(p,art,title){p.shape(art.logo,55,70,195,'#000');(art.head||[]).forEach((t,i)=>p.T(t,270,146+i*18.7,{s:14}));p.T(title,802,164,{s:32,b:1,c:NAVY,a:'center',w:300});p.dots(993,83,3,7,17,19.7,5)}
 function tick(p){p.dots(35,1418,12,3,23.6,23.7,7)}
@@ -105,7 +111,7 @@ function cover(title,rows,sums,notes,art){
 const PER=30,pages=Math.max(1,Math.ceil(rows.length/PER)),out=[],X=[70,178,276,560,770,880,991],A=['left','left','left','left','left','right'];
 for(let k=0;k<pages;k++){const p=page(),{T,line}=p;header(p,art,'สรุปใบเสร็จรับเงิน');T(title,70,262,{s:21,b:1,c:NAVY});T('หน้า '+(k+1)+'/'+pages,991,262,{s:14,a:'right'});
 p.g.fillStyle=NAVY;p.g.fillRect(70,285,921,32);['เลขที่','วันที่','ลูกค้า','รายการ','ช่องทาง','จำนวนเงิน'].forEach((t,i)=>T(t,A[i]==='right'?985:X[i]+6,307,{s:14,b:1,c:'#fff',a:A[i]}));
-const R=rows.slice(k*PER,(k+1)*PER);R.forEach((r,i)=>{const y=317+27*(i+1),c=r.void?'#999':'#111';[r.no,r.date,r.name,r.desc,r.void?'ยกเลิก':r.method,r.void?'-':money(r.amount)].forEach((t,j)=>{let s=String(t||'');p.g.font='400 13.5px '+FONT;const w=X[j+1]-X[j]-12;if(p.g.measureText(s).width>w){const ch=[...s];while(ch.length>1&&p.g.measureText(ch.join('')+'…').width>w)ch.pop();s=ch.join('')+'…'}T(s,A[j]==='right'?985:X[j]+6,y-8,{s:13.5,c,a:A[j]})});line(70,y,991,y,GRID,1)});
+const R=rows.slice(k*PER,(k+1)*PER);R.forEach((r,i)=>{const y=317+27*(i+1),c=r.void?'#999':'#111';[r.no,r.date,r.name,r.desc,r.void?'ยกเลิก':r.method,r.void?'-':money(r.amount)].forEach((t,j)=>{let s=String(t||'');const f='400 13.5px '+FONT,w=X[j+1]-X[j]-12;if(wide(f,s)>w){const ch=[...s];let a=1,b=ch.length;while(a<b){const m=Math.ceil((a+b)/2);wide(f,ch.slice(0,m).join('')+'…')>w?b=m-1:a=m}s=ch.slice(0,a).join('')+'…'}T(s,A[j]==='right'?985:X[j]+6,y-8,{s:13.5,c,a:A[j]})});line(70,y,991,y,GRID,1)});
 if(k===pages-1){let y=317+27*R.length+34;sums.forEach(([a,b],i)=>{T(a,860,y,{s:i?14:17,b:!i,a:'right'});T(b,985,y,{s:i?14:17,b:!i,a:'right'});y+=i?22:28});notes.forEach(t=>{T(t,70,y,{s:13,c:'#555',w:921});y+=20})}
 out.push(p.c)}return out}
 
