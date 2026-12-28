@@ -624,19 +624,55 @@ sh.querySelectorAll('[data-pk]').forEach(x=>x.onclick=()=>{sh.querySelectorAll('
 sh.querySelectorAll('[data-dp]').forEach(x=>x.onclick=async()=>{if(x.dataset.ok!=='1'){x.dataset.ok='1';x.textContent='ยืนยัน';return}try{await api('delPayment',{id:x.dataset.dp});again()}catch(e){toast(errMsg(e))}});
 $('#pf').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,d=Object.fromEntries(new FormData(f));if(!(num(d.amount)>0)){toast('ใส่จำนวนเงิน');return}const s=$('#ps'),had=rcIds();busyBtn(s,'กำลังบันทึก…');
 try{await api('addPayment',{bookingId:b.id,kind:d.kind,amount:num(d.amount),date:d.date||today(),method:d.method,slip:await prepSlip(f.slip?.files?.[0])});toast('บันทึกการชำระแล้ว');if(!showNew(had))again()}catch(e){toast(errMsg(e));busyBtn(s)}}}
+/* ---------- เลยวันเข้าพักแล้วยังไม่เช็คอิน ให้คนเลือกเองว่าเกิดอะไรขึ้น แอปไม่ตัดสินเรื่องเงินแทน ----------
+   ผลที่เลือกเขียนไว้บรรทัดแรกของหมายเหตุ ใช้คำสั่งหลังบ้านเดิมทั้งหมด (saveBooking, setStatus, addPayment)
+   เงินที่ยึดไว้ยังเป็นรายรับของวันที่รับมัดจำ จึงไม่ลงซ้ำ ส่วนเงินที่คืนลงเป็น "คืนเงินลูกค้า" */
+const NOSHOW='ไม่มาเข้าพัก',isLate=b=>b.status===BK&&!!b.checkIn&&b.checkIn<today();
+/** บันทึกการจองเดิมทั้งใบโดยเปลี่ยนเฉพาะ ch และเติม line ไว้บนหมายเหตุ ต้องเรียกหลัง sure() ไม่งั้นเลขบัตรจะหาย */
+async function patchBooking(id,ch,line){const b=S.bookings.find(x=>x.id===id);if(!b)throw new Error('ไม่พบการจองนี้ อาจถูกลบไปแล้ว');
+const note=[line,b.note].filter(Boolean).join('\n');if(note.length>1000)throw new Error('หมายเหตุยาวเกินไป กด "แก้ไข" เพื่อย่อหมายเหตุก่อน');
+const {payments,...rec}=b;await api('saveBooking',{id,b:{...rec,...ch,note}})}
+/** ยกเลิกพร้อมบันทึกเหตุผล ถ้าหลังบ้านไม่รับการบันทึกทั้งใบเพราะข้อมูลห้องเดิม ให้เปลี่ยนแค่สถานะ คืน false เมื่อไม่ได้เก็บเหตุผล */
+async function cancelLate(id,line){try{await patchBooking(id,{status:CX},line);return true}catch(e){if(!/^(ห้องไม่ว่าง|ต้องเลือกห้อง|วันออก|หมายเหตุยาว)/.test(e.message))throw e;await api('setStatus',{id,status:CX});return false}}
+function lateBox(b){const n=$('#lt'),d=today(),p=paid(b),N=nights(b),gone=b.checkOut<d,by=` (บันทึก ${thD(d)} โดย ${S.me.name})`;
+const opt=(k,t,x,c)=>`<button type="button" class="rc wide ${c||''}" data-lt="${k}"><b>${t}</b><br><small>${x}</small></button>`;
+const wrap=h=>{n.innerHTML=`<div class="card" style="background:var(--soft);margin:12px 0">${h}</div>`};
+const step=(t,h,ok,go)=>{$('#pf').dataset.dirty='1';wrap(`<form id="lf"><h3>${t}</h3>${h}<div class="row" style="margin-top:14px"><button type="button" class="btn" id="lb">ย้อนกลับ</button><button class="btn p grow" id="lk">${ok}</button></div></form>`);
+$('#lb').onclick=menu;$('#lf').onsubmit=async ev=>{ev.preventDefault();const k=$('#lk');busyBtn(k,'กำลังบันทึก…');$('#lb').disabled=true;try{await sure();const now=S.bookings.find(x=>x.id===b.id);
+if(!now||!isLate(now)||paid(now)!==p||!ev.target.isConnected){bookingDetail(b.id);toast('รายการนี้มีข้อมูลใหม่ ตรวจแล้วเลือกอีกครั้ง');return}
+await go(ev.target)}catch(e){toast(errMsg(e));if(k.isConnected){busyBtn(k);$('#lb').disabled=false}}}};
+const done=m=>{bookingDetail(b.id);toast(m)},LOST='ยกเลิกแล้ว แต่เก็บเหตุผลลงหมายเหตุไม่ได้';
+const F={
+in:async x=>{busyBtn(x,'กำลังบันทึก…');try{await api('setStatus',{id:b.id,status:gone?OUT:IN});done(gone?'บันทึกว่าเข้าพักแล้ว':'เช็คอินแล้ว')}catch(e){toast(errMsg(e));if(x.isConnected)bookingDetail(b.id)}},
+mv:()=>{step('เลื่อนวันเข้าพัก',`<label for="lci">วันเข้าพักใหม่</label><input type="date" id="lci" min="${d}" value="${d}" required><p id="lav" style="margin:8px 0 0"></p><p class="mut" style="margin:4px 0 0">ห้อง จำนวนคืน ราคา และมัดจำเหมือนเดิม ถ้าต้องการเปลี่ยน กด "แก้ไข"</p>`,'บันทึกวันใหม่',async f=>{const ci=$('#lci').value;await patchBooking(b.id,{checkIn:ci,checkOut:addDays(ci,N)},'เลื่อนจาก '+thD(b.checkIn)+by);done('เลื่อนวันเข้าพักแล้ว')});
+const i=$('#lci'),dr=()=>{const ci=i.value,ok=ci>=d,x=ok?clash(unitsOf(b),ci,addDays(ci,N),b.id):[];$('#lav').innerHTML=!ok?'เลือกตั้งแต่วันนี้เป็นต้นไป':x.length?`<span class="tag cx">ห้องไม่ว่าง</span> ชนกับ ${esc([...new Set(x.map(k=>k.name))].join(', '))}`:`<span class="tag ok">ห้องว่าง</span> ${thD(ci)} → ${thD(addDays(ci,N))} · ${N} คืน`;$('#lk').disabled=!ok||x.length>0};i.oninput=dr;dr()},
+keep:()=>step('ยกเลิก และยึดมัดจำ',`<p style="margin:8px 0 0">ยึดเงินที่รับไว้ <b>${baht(p)} บาท</b> และเปิดห้องให้จองใหม่ได้</p><p class="mut" style="margin:4px 0 0">ยอดนี้อยู่ในรายรับตั้งแต่วันที่รับเงินแล้ว ไม่ต้องลงซ้ำ</p>`,'ยืนยันยึดมัดจำ',async()=>{const ok=await cancelLate(b.id,`${NOSHOW} ยึดมัดจำ ${baht(p)} บาท${by}`);done(ok?'ยกเลิกและยึดมัดจำแล้ว':LOST)}),
+ref:()=>{step('ยกเลิก และคืนมัดจำ',`<label for="la">คืนเงินกี่บาท (รับไว้ ${baht(p)})</label><input id="la" inputmode="decimal" value="${p}" required><p class="mut" id="lr" style="margin:4px 0 0"></p><label for="ld">วันที่คืนเงิน</label><input type="date" id="ld" value="${d}" required>${sel('lm',METH,METH[0]).replace('<select','<label for="f-lm">ช่องทาง</label><select')}<label for="ls">แนบสลิปโอนคืน (ถ้ามี)</label><input type="file" id="ls" accept="image/*,application/pdf"><p class="mut" style="margin:8px 0 0">แอปบันทึกไว้เท่านั้น ไม่ได้โอนเงินให้</p>`,'ยืนยันคืนเงิน',async()=>{const a=Math.round(num($('#la').value)*100)/100;
+await api('addPayment',{bookingId:b.id,kind:REF,amount:a,date:$('#ld').value,method:$('#f-lm').value,slip:await prepSlip($('#ls').files[0])});
+const rest=Math.round((p-a)*100)/100;let ok;try{ok=await cancelLate(b.id,`${NOSHOW} คืนมัดจำ ${baht(a)} บาท${rest>0?` ยึดไว้ ${baht(rest)} บาท`:''}${by}`)}catch(e){done('บันทึกคืนเงินแล้ว แต่ยังยกเลิกไม่สำเร็จ กดยกเลิกอีกครั้ง');return}
+done(ok?'ยกเลิกและบันทึกคืนเงินแล้ว':LOST)});
+const i=$('#la'),dr=()=>{const a=num(i.value),ok=a>0&&a<=p;$('#lr').textContent=!ok?'ใส่ยอดมากกว่า 0 และไม่เกิน '+baht(p)+' บาท':a<p?'คืนบางส่วน ยึดไว้ '+baht(p-a)+' บาท':'คืนเต็มจำนวน';$('#lk').disabled=!ok};i.oninput=dr;dr()},
+cx:()=>step('ยกเลิกการจอง','<p style="margin:8px 0 0">เปิดห้องให้จองใหม่ได้ ไม่มีเงินที่ต้องยึดหรือคืนในแอป</p>','ยืนยันยกเลิก',async()=>{const ok=await cancelLate(b.id,NOSHOW+' ยกเลิก'+by);done(ok?'ยกเลิกแล้ว':LOST)}),
+pay:()=>{const f=$('#pf');f.scrollIntoView({block:'center'});f.amount.focus({preventScroll:true})}};
+const menu=()=>{delete $('#pf').dataset.dirty;wrap(`<h3 style="margin-bottom:10px">เลยวันเข้าพักมา ${dayN(d)-dayN(b.checkIn)} วัน ยังไม่เช็คอิน</h3>`
++opt('in',gone?'แขกมาพักแล้ว และออกไปแล้ว':'แขกมาแล้ว เช็คอิน',gone?'ลืมกดเช็คอิน บันทึกเป็นเช็คเอาท์แล้ว':'บันทึกว่าเข้าพักอยู่')
++opt('mv','เลื่อนวันเข้าพัก','ใช้มัดจำเดิม เลือกวันใหม่')
++(p>0?opt('keep','ไม่มา ยกเลิก และยึดมัดจำ','ยึดไว้ '+baht(p)+' บาท')+opt('ref','ไม่มา ยกเลิก และคืนมัดจำ','คืนเต็มหรือบางส่วน')
+:opt('cx','ไม่มา ยกเลิก','แอปยังไม่มียอดรับเงินของการจองนี้')+opt('pay','รับมัดจำไว้แล้ว แต่ยังไม่ได้ลงในแอป','ลงยอดก่อน แล้วจะเลือกยึดหรือคืนมัดจำได้')));
+n.querySelectorAll('[data-lt]').forEach(x=>x.onclick=()=>F[x.dataset.lt](x))};menu()}
 function bookingDetail(id){const b=S.bookings.find(x=>x.id===id);if(!b){closeSheet();return}const p=paid(b),t=num(b.total),dd=num(b.depositDue);
-const next=b.status===BK?[IN,'เช็คอิน']:b.status===IN?[OUT,'เช็คเอาท์']:null;
+const late=isLate(b),next=late?null:b.status===BK?[IN,'เช็คอิน']:b.status===IN?[OUT,'เช็คเอาท์']:null;
 openSheet(`<div class="row"><span class="rm" style="font-size:18px">${esc(rmShort(b))}</span><h2 class="grow">${esc(b.name)}</h2><button class="btn" data-x>ปิด</button></div>
 <p style="margin:10px 0"><span class="tag ${STC[b.status]||''}">${esc(b.status)}</span> ${thD(b.checkIn)} → ${thD(b.checkOut)} · ${nights(b)} คืน${b.pax?' · '+esc(b.pax)+' คน':''}<br><b>${esc(roomsLabel(b))}</b>${(b.xbeds||[]).length?' · เตียงเสริม '+esc(b.xbeds.join(', ')):''}</p>
-${b.status===CX?'<div class="warnbox">กติกาคืนมัดจำเมื่อยกเลิก: รอเจ้าของยืนยัน ตอนนี้ให้บันทึกการคืนเงินเองที่ "คืนเงินลูกค้า"</div>':''}
+${late?'<div id="lt"></div>':''}${b.status===CX&&!String(b.note||'').startsWith(NOSHOW)?'<div class="warnbox">กติกาคืนมัดจำเมื่อยกเลิก: รอเจ้าของยืนยัน ตอนนี้ให้บันทึกการคืนเงินเองที่ "คืนเงินลูกค้า"</div>':''}
 <table><tbody>${[['เบอร์โทร',b.phone],[b.idType||'บัตร/พาสปอร์ต',b.idno],['ช่องทางจอง',b.source],['หมายเหตุ',b.note],['ผู้บันทึก',b.createdBy]].filter(r=>r[1]).map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}
 <tr><th>ค่าห้อง</th><td class="n">${baht(num(b.roomCharge))}</td></tr>${num(b.xbCharge)?`<tr><th>เตียงเสริม</th><td class="n">${baht(num(b.xbCharge))}</td></tr>`:''}${num(b.discount)?`<tr><th>ส่วนลด ${baht(num(b.discPct))}%</th><td class="n">−${baht(num(b.discount))}</td></tr>`:''}
 <tr><th>ยอดรวม</th><td class="n"><b>${baht(t)}</b></td></tr><tr><th>มัดจำ 50%</th><td class="n">${baht(dd)} ${p>=dd?'<span class="tag ok">ครบ</span>':'<span class="tag warn">ยังไม่ครบ</span>'}</td></tr>
-<tr><th>รับแล้ว</th><td class="n">${baht(p)}</td></tr><tr><th>คงค้าง</th><td class="n"><b>${baht(t-p)}</b></td></tr></tbody></table>
-<div class="row" style="margin:14px 0;flex-wrap:wrap">${next?`<button class="btn p grow" data-st="${esc(next[0])}">${next[1]}</button>`:''}<button class="btn grow" id="eb">แก้ไข</button>${b.status===BK?`<button class="btn d grow" data-st="${CX}">ยกเลิก</button>`:''}</div>
+<tr><th>รับแล้ว</th><td class="n">${baht(p)}</td></tr>${b.status===CX?'':`<tr><th>คงค้าง</th><td class="n"><b>${baht(t-p)}</b></td></tr>`}</tbody></table>
+<div class="row" style="margin:14px 0;flex-wrap:wrap">${next?`<button class="btn p grow" data-st="${esc(next[0])}">${next[1]}</button>`:''}<button class="btn grow" id="eb">แก้ไข</button>${b.status===BK&&!late?`<button class="btn d grow" data-st="${CX}">ยกเลิก</button>`:''}</div>
 ${payBlock(b,[DEP,PAY,REF],p>=dd&&dd>0?PAY:DEP,p<dd?dd-p:t>p?t-p:'')}
 ${isAdmin()?'<button class="btn d" id="db" style="width:100%;margin-top:6px">ลบการจองนี้</button>':''}`);
-openB=id;bindPay(b,()=>bookingDetail(b.id));const sh=$('#sh');$('#eb').onclick=async()=>{if(!fresh){busyBtn($('#eb'),'กำลังดึงข้อมูลล่าสุด…');try{await sure()}catch(e){toast(errMsg(e));const x=$('#eb');if(x)busyBtn(x);return}if(openB!==id)return}const x=S.bookings.find(y=>y.id===id);x?bookingForm(x):closeSheet()};
+openB=id;bindPay(b,()=>bookingDetail(b.id));if(late)lateBox(b);const sh=$('#sh');$('#eb').onclick=async()=>{if(!fresh){busyBtn($('#eb'),'กำลังดึงข้อมูลล่าสุด…');try{await sure()}catch(e){toast(errMsg(e));const x=$('#eb');if(x)busyBtn(x);return}if(openB!==id)return}const x=S.bookings.find(y=>y.id===id);x?bookingForm(x):closeSheet()};
 sh.querySelectorAll('[data-st]').forEach(x=>x.onclick=async()=>{if(x.dataset.st===CX&&x.dataset.ok!=='1'){x.dataset.ok='1';x.textContent='แตะอีกครั้งเพื่อยืนยัน';return}busyBtn(x,'กำลังบันทึก…');try{await api('setStatus',{id:b.id,status:x.dataset.st});toast('อัปเดตสถานะแล้ว');x.dataset.st===CX?bookingDetail(b.id):closeSheet()}catch(e){toast(errMsg(e));busyBtn(x)}});
 const dbn=$('#db');if(dbn)dbn.onclick=async()=>{if(dbn.dataset.ok!=='1'){dbn.dataset.ok='1';dbn.textContent='แตะอีกครั้งเพื่อยืนยันการลบ';return}try{await api('delBooking',{id:b.id});toast('ลบแล้ว');closeSheet()}catch(e){toast(errMsg(e))}};}
 function entryForm(type,e){const n=!e;e=e||{type,date:today(),method:METH[0]};const own=n||isAdmin()||e.by===S.me.name;const cats=e.type===TIN?S.incomeCats:S.expenseCats;
