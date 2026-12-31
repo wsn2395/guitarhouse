@@ -149,16 +149,29 @@ const METH=['โอนเข้า KBank (บริษัท)','เงินส�
 const ROOMS=[['G1','บ้านกีตาร์','ห้องสีฟ้า · Single',2,890],['G2','บ้านกีตาร์','ห้องสีเขียว · Single',2,890],['G3','บ้านกีตาร์','ห้องสีน้ำตาล · Double',2,890],['G4','บ้านกีตาร์','Family สีเหลือง · เตียง 5 ฟุต ×2',4,1490],['G5','บ้านกีตาร์','ห้องสีเทา · Single',2,890],['G6','บ้านกีตาร์','ห้องสีชมพู · Double',2,890],
 ['G7','เรือนไทย','Single',null,850],['G8','เรือนไทย','Double',null,850],
 ['G9','บ้านริมน้ำ','Double + โซฟาเบด',3,1290],['G10','บ้านริมน้ำ','Single + โซฟาเบด',3,1290],['G11','บ้านริมน้ำ','Single + โซฟาเบด',3,1290],['G12','บ้านริมน้ำ','กระท่อม · เตียง 5 ฟุต',2,700],
-['G13','บ้านวิวแม่น้ำ ชั้น 2','ขายเหมาทั้งหลัง',6,2000],['G14','บ้านจามจุรี','Single',2,990]].map(([id,house,desc,cap,price])=>({id,house,desc,cap,price}));
+['G13','บ้านวิวแม่น้ำ ชั้น 2','ขายเหมาทั้งหลัง',6,2000],['G14','บ้านจามจุรี','Single',2,990],
+// เรือนรับรอง: ค่าเช่ากรอกเองทุกครั้ง (ราคา 0 = ยังไม่กำหนด) เช่ารายเดือนเก็บคำว่า MONTH ต่อท้ายห้องในช่อง rooms ของชีท
+['RR','เรือนรับรอง','1 ห้องนอน 1 ห้องน้ำ 1 ห้องนั่งเล่น',2,0]].map(([id,house,desc,cap,price])=>({id,house,desc,cap,price}));
+const RR='RR',MON='MONTH',MON_MAX=36;
 const RM=Object.fromEntries(ROOMS.map(r=>[r.id,r]));
 const HOUSES=[...new Set(ROOMS.map(r=>r.house))];
 const KR_PRICE=2000;
 const WHOLE=[{id:'gh',name:'เหมาบ้านกีตาร์ (G1–G6)',units:['G1','G2','G3','G4','G5','G6'],cap:14,price:5940,note:''},{id:'th',name:'เหมาเรือนไทย (G7–G8)',house:'เรือนไทย',units:['G7','G8'],cap:4,price:1500,note:''},{id:'rv',name:'เหมาบ้านริมน้ำ (G9–G12)',house:'บ้านริมน้ำ',units:['G9','G10','G11','G12','KR'],cap:11,price:6500,note:'รวมห้องคาราโอเกะและครัว'}];
 const XBED=['G1','G2','G3','G4','G5','G6','G7','G8'];
-const unitsOf=b=>b.mode==='whole'?(WHOLE.find(w=>w.id===b.whole)?.units||[]):[...(b.rooms||[]),...(b.karaoke?['KR']:[])];
+const unitsOf=b=>b.mode==='whole'?(WHOLE.find(w=>w.id===b.whole)?.units||[]):[...realRooms(b),...(b.karaoke?['KR']:[])];
+const rmName=u=>u===RR?RM[RR].house:u,realRooms=b=>(b.rooms||[]).filter(r=>r!==MON);
+/** เช่ารายเดือน: จำนวนเดือนนับจากวันเข้าและวันออก ยอดแต่ละเดือน = ยอดรวม ÷ จำนวนเดือน เศษสตางค์อยู่เดือนสุดท้าย */
+const isMon=b=>b.mode!=='whole'&&(b.rooms||[]).includes(MON);
+const addMon=(s,k)=>{const [y,m,d]=s.split('-').map(Number),t=new Date(Date.UTC(y,m-1+k,1)),Y=t.getUTCFullYear(),M=t.getUTCMonth();return Y+'-'+pad(M+1)+'-'+pad(Math.min(d,new Date(Date.UTC(Y,M+1,0)).getUTCDate()))};
+const monthsOf=b=>{if(!b.checkIn||!b.checkOut)return 1;let n=1;while(n<MON_MAX&&addMon(b.checkIn,n)<b.checkOut)n++;return n};
+const stayLen=b=>isMon(b)?monthsOf(b)+' เดือน':nights(b)+' คืน';
+const r2=n=>Math.round(n*100)/100;
+function rentPlan(b){const n=monthsOf(b),t=num(b.total),per=Math.floor(t/n*100+1e-6)/100;let got=paid(b);return Array.from({length:n},(_,i)=>{const a=i===n-1?r2(t-per*(n-1)):per,g=Math.max(0,Math.min(a,got));got=r2(got-g);return{i,n,due:addMon(b.checkIn,i),amount:a,left:r2(a-g)}})}
+/** ยอดที่ต้องเก็บตอนนี้: รายเดือนนับเฉพาะเดือนที่ถึงกำหนดแล้ว แบบอื่นนับทั้งยอด */
+const owe=b=>isMon(b)?r2(rentPlan(b).filter(x=>x.due<=today()).reduce((s,x)=>s+x.left,0)):num(b.total)-paid(b);
 const roomIds=b=>unitsOf(b).filter(u=>u!=='KR');
-const roomsLabel=b=>b.mode==='whole'?(WHOLE.find(w=>w.id===b.whole)?.name||''):[(b.rooms||[]).join(', '),b.karaoke?'คาราโอเกะ':''].filter(Boolean).join(' + ');
-const rmShort=b=>b.mode==='whole'?'เหมา':(b.rooms||[]).length>1?(b.rooms||[]).length+' ห้อง':((b.rooms||[])[0]||(b.karaoke?'KR':'–'));
+const roomsLabel=b=>b.mode==='whole'?(WHOLE.find(w=>w.id===b.whole)?.name||''):[realRooms(b).map(rmName).join(', ')+(isMon(b)?' รายเดือน':''),b.karaoke?'คาราโอเกะ':''].filter(Boolean).join(' + ');
+const rmShort=b=>b.mode==='whole'?'เหมา':realRooms(b).length>1?realRooms(b).length+' ห้อง':(realRooms(b)[0]===RR?'รับรอง':realRooms(b)[0]||(b.karaoke?'KR':'–'));
 function clash(us,ci,co,selfId){if(!ci||!co||co<=ci)return[];return S.bookings.filter(b=>b.id!==selfId&&b.status!==CX&&b.status!==OUT&&b.checkIn<co&&b.checkOut>ci&&unitsOf(b).some(u=>us.includes(u)))}
 const S={me:null,rooms:[],incomeCats:[],expenseCats:[],bookings:[],entries:[],sheetUrl:'',tab:'home',bq:'',bf:'all',mm:today().slice(0,7),sm:today().slice(0,7),cm:today().slice(0,7),cd:'',users:[]};
 // การจองห้อง (B…) และงานจัดเลี้ยง (V…) ใช้การรับเงินและใบเสร็จร่วมกัน
@@ -275,7 +288,7 @@ const r=$('#role');r.hidden=!S.me;if(S.me)r.textContent=S.me.name+' · '+(isAdmi
 function route(){const h=location.hash.slice(1);S.tab=tabs().some(t=>t[0]===h)?h:'home';render()}
 addEventListener('hashchange',route);
 function render(){renderNav();drawInst();if(!S.me){$('#main').innerHTML=vLogin();bindLogin();return}if(S.me.pinNew){if(!$('#main #np')){$('#main').innerHTML=vFirstPin();bindPin()}return}if(!tabs().some(t=>t[0]===S.tab))S.tab='home';$('#main').innerHTML={home:vHome,cal:vCal,bookings:vBookings,money:vMoney,summary:vSummary}[S.tab]();bindView()}
-function bRow(b){const p=paid(b),t=num(b.total);const due=b.status!==CX&&t>0&&p<t;return `<button class="it" data-b="${esc(b.id)}"><span class="rm">${esc(rmShort(b))}</span><span class="grow"><b>${esc(b.name)}</b><br><span class="mut">${esc(roomsLabel(b))}<br>${thD(b.checkIn)} → ${thD(b.checkOut)} · ${nights(b)} คืน</span></span><span style="text-align:right"><span class="tag ${STC[b.status]||''}">${esc(b.status)}</span><br><span class="mut">${t?(due?'ค้าง '+baht(t-p):'ชำระครบ'):(p?'รับแล้ว '+baht(p):'ยังไม่รับเงิน')}</span></span></button>`}
+function bRow(b){const p=paid(b),t=num(b.total),o=owe(b),due=b.status!==CX&&t>0&&o>0;return `<button class="it" data-b="${esc(b.id)}"><span class="rm">${esc(rmShort(b))}</span><span class="grow"><b>${esc(b.name)}</b><br><span class="mut">${esc(roomsLabel(b))}<br>${thD(b.checkIn)} → ${thD(b.checkOut)} · ${stayLen(b)}</span></span><span style="text-align:right"><span class="tag ${STC[b.status]||''}">${esc(b.status)}</span><br><span class="mut">${t?(due?'ค้าง '+baht(o):p<t&&b.status!==CX?'ไม่มียอดค้าง':'ชำระครบ'):(p?'รับแล้ว '+baht(p):'ยังไม่รับเงิน')}</span></span></button>`}
 const list=(a,e)=>a.length?a.map(bRow).join(''):`<div class="empty">${e}</div>`;
 let pick='';
 /* ---------- ตั้ง / เปลี่ยน PIN (หลังบ้าน v6 ขึ้นไป ถ้ายังเป็นตัวเก่า S.me.pinNew จะไม่มี และส่วนนี้จะไม่แสดง) ---------- */
@@ -312,6 +325,8 @@ if(a0.length)L.push(['ok','แขกเข้าวันนี้',a0.map(b=>ro
 if(d0.length)L.push(['warn','ต้องเช็คเอาท์วันนี้',d0.map(b=>row(b,roomsLabel(b)))]);
 if(a1.length)L.push(['','แขกเข้าพรุ่งนี้',a1.map(b=>row(b,roomsLabel(b)))]);
 if(nd.length)L.push(['cx','มัดจำยังไม่ครบ เข้าพักใน 3 วัน',nd.sort(byIn).map(b=>row(b,inD(b)))]);
+const rent=A.filter(b=>isMon(b)&&(b.status===BK||b.status===IN)).map(b=>({b,x:rentPlan(b).find(x=>x.left>0)})).filter(o=>o.x&&o.x.due<=addDays(d,3)).sort((p,q)=>p.x.due<q.x.due?-1:1);
+if(rent.length)L.push(['warn','ค่าเช่ารายเดือนถึงกำหนด',rent.map(({b,x})=>row(b,`เดือนที่ ${x.i+1}/${x.n} · ${x.due<d?'เลยกำหนด ':''}${thD(x.due)}`))]);
 if(late.length)L.push(['cx','เลยวันเข้าพัก ยังไม่เช็คอิน',late.sort(byIn).map(b=>row(b,inD(b)))]);
 return `<div class="card"><h3>แจ้งเตือน</h3>${L.map(alGroup).join('')}<p class="alf">คืนนี้ว่าง <b>${fr}</b> จาก ${ROOMS.length} ห้อง</p></div>`}
 /** หนึ่งเรื่องหนึ่งกลุ่ม หนึ่งชื่อหนึ่งบรรทัด กดชื่อเพื่อเปิดรายการ ถ้ายาวเกิน 4 ชื่อให้พับส่วนที่เหลือ
@@ -323,7 +338,7 @@ const cut=rows.length>AL_MAX?AL_MAX-1:rows.length,more=rows.slice(cut);
 return `<section class="alg"><h4 class="al ${c}"><span class="grow">${esc(t)}</span><span>${rows.length} ราย</span></h4>${rows.slice(0,cut).map(li).join('')}${more.length?`<details data-al="${esc(t)}" ${S.alOpen?.[t]?'open':''}><summary><span class="m">ดูอีก ${more.length} ราย</span><span class="l">ย่อรายชื่อ</span></summary>${more.map(li).join('')}</details>`:''}</section>`}
 /** ห้องว่างแยกตามบ้านของคืนวันที่ d ใช้ร่วมกันทั้งหน้าแรกและหน้าปฏิทิน */
 function roomBoard(d){const busy=u=>clash([u],d,addDays(d,1),'').length>0,tag=(u,l)=>`<span class="tag ${busy(u)?'cx':'ok'}" style="font-size:14px">${l}</span>`,free=ROOMS.filter(r=>!busy(r.id)).length;
-return `<div class="card"><h3>ห้องว่าง${d===today()?'คืนนี้':'คืนวันที่ '+thD(d)} ${free}/${ROOMS.length} ห้อง</h3>${HOUSES.map(h=>`<div style="margin-top:8px"><span class="mut">${esc(h)}</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:3px">${ROOMS.filter(r=>r.house===h).map(r=>tag(r.id,r.id)).join('')}${h==='บ้านริมน้ำ'?tag('KR','คาราโอเกะ'):''}</div></div>`).join('')}<p class="mut" style="margin:8px 0 0">สีเขียว = ว่าง · สีแดง = มีแขก</p></div>`}
+return `<div class="card"><h3>ห้องว่าง${d===today()?'คืนนี้':'คืนวันที่ '+thD(d)} ${free}/${ROOMS.length} ห้อง</h3>${HOUSES.map(h=>`<div style="margin-top:8px"><span class="mut">${esc(h)}</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:3px">${ROOMS.filter(r=>r.house===h).map(r=>tag(r.id,rmName(r.id))).join('')}${h==='บ้านริมน้ำ'?tag('KR','คาราโอเกะ'):''}</div></div>`).join('')}<p class="mut" style="margin:8px 0 0">สีเขียว = ว่าง · สีแดง = มีแขก</p></div>`}
 function vCal(){const m=S.cm,[y,mo]=m.split('-').map(Number),first=m+'-01',dim=new Date(Date.UTC(y,mo,0)).getUTCDate(),lead=(new Date(Date.UTC(y,mo-1,1)).getUTCDay()+6)%7,td=today();
 if(!S.cd||!S.cd.startsWith(m))S.cd=td.startsWith(m)?td:first;
 let cells='';for(let i=0;i<lead;i++)cells+='<span></span>';
@@ -367,7 +382,7 @@ return `<h2 style="margin-bottom:10px">รายรับ-รายจ่าย<
 <label for="mm">เดือน</label><input type="month" id="mm" value="${esc(S.mm)}">
 <p class="mut">${isAdmin()?'ทุกรายการของเดือนนี้ ไม่รวมมัดจำ ค่าห้อง และค่าจัดงาน ซึ่งบันทึกอยู่ในแต่ละการจอง':'แสดงเฉพาะรายการที่คุณบันทึก'}</p>
 <div class="card">${a.length?a.map(eRow).join(''):'<div class="empty">ยังไม่มีรายการในเดือนนี้</div>'}</div>`}
-function monthData(m){const L=[];for(const b of deals())for(const p of b.payments||[])if(String(p.date||'').startsWith(m))L.push({date:p.date,type:p.kind===REF?TOUT:TIN,cat:p.kind===REF?REF:isEv(b)?(p.kind===DEP?'มัดจำจัดงาน':'ค่าจัดงาน'):p.kind===DEP?'มัดจำห้องพัก':'ค่าห้องพัก',desc:(isEv(b)?(b.title?b.title+' ':''):b.room?b.room+' ':'')+b.name,method:p.method||'',amount:num(p.amount),by:p.by});
+function monthData(m){const L=[];for(const b of deals())for(const p of b.payments||[])if(String(p.date||'').startsWith(m))L.push({date:p.date,type:p.kind===REF?TOUT:TIN,cat:p.kind===REF?REF:isEv(b)?(p.kind===DEP?'มัดจำจัดงาน':'ค่าจัดงาน'):p.kind===DEP?'มัดจำห้องพัก':'ค่าห้องพัก',desc:(isEv(b)?(b.title?b.title+' ':''):(b.rooms||[]).includes(RR)?roomsLabel(b)+' ':b.room?b.room+' ':'')+b.name,method:p.method||'',amount:num(p.amount),by:p.by});
 for(const e of S.entries)if(String(e.date||'').startsWith(m))L.push({date:e.date,type:e.type,cat:e.cat,desc:e.note||'',method:e.method||'',amount:num(e.amount),by:e.by});
 return L.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
 function vSummary(){if(!isAdmin())return'<div class="card">เฉพาะผู้ดูแลเท่านั้น</div>';const m=S.sm,L=monthData(m);const sum=t=>L.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0),tin=sum(TIN),tout=sum(TOUT);
@@ -376,7 +391,7 @@ const bars=(rows,tot,col)=>rows.length?rows.map(([c,v])=>`<div style="margin:8px
 const [y,mo]=m.split('-').map(Number),ms=m+'-01',me=addDays(ms,new Date(Date.UTC(y,mo,0)).getUTCDate());
 const act=S.bookings.filter(b=>b.status!==CX&&b.checkIn&&b.checkOut),nb=act.filter(b=>String(b.checkIn).startsWith(m)).length;
 const rn=act.reduce((s,b)=>s+roomIds(b).length*Math.max(0,Math.min(dayN(b.checkOut),dayN(me))-Math.max(dayN(b.checkIn),dayN(ms))),0),cap=(dayN(me)-dayN(ms))*ROOMS.length;
-const cx=S.bookings.filter(b=>b.status===CX&&String(b.checkIn||'').startsWith(m)).length,due=S.bookings.filter(b=>b.status!==CX&&num(b.total)>paid(b));
+const cx=S.bookings.filter(b=>b.status===CX&&String(b.checkIn||'').startsWith(m)).length,due=S.bookings.filter(b=>b.status!==CX&&owe(b)>0);
 const q=GHStats?.on()?GHStats.month(m):null,stay=q?`<div class="card"><h3>การเข้าพัก</h3><p style="margin:6px 0 0">${q.old?'':`เช็คอินในเดือนนี้ <b>${nb}</b> การจอง · ยกเลิก <b>${cx}</b><br>`}ห้อง-คืนที่ขายได้ <b>${baht(q.n)}</b> จาก ${baht(q.cap)} (อัตราเข้าพัก ${q.pct})</p></div>`:`<div class="card"><h3>การเข้าพัก</h3><p style="margin:6px 0 0">เช็คอินในเดือนนี้ <b>${nb}</b> การจอง · ยกเลิก <b>${cx}</b><br>ห้อง-คืนที่ขายได้ <b>${rn}</b>${cap?` จาก ${cap} (อัตราเข้าพัก ${baht(rn/cap*100)}%)`:''}</p><p class="mut" style="margin:4px 0 0">อัตราเข้าพัก = ห้อง-คืนที่ขายได้ ÷ (จำนวนวันในเดือน × จำนวนห้อง)</p></div>`;
 return `<h2 style="margin-bottom:10px">สรุป ${TMF[mo-1]} ${y+543}</h2><label for="sm">เลือกเดือน</label><input type="month" id="sm" value="${esc(m)}" style="margin-bottom:12px">
 <div class="kpi"><div><span class="mut">รายรับ</span><b style="color:var(--in)">${baht(tin)}</b></div><div><span class="mut">รายจ่าย</span><b style="color:var(--out)">${baht(tout)}</b></div><div><span class="mut">คงเหลือ</span><b>${baht(tin-tout)}</b></div></div>
@@ -400,9 +415,9 @@ const sel=(n,arr,v)=>`<select name="${n}" id="f-${n}">${arr.map(x=>`<option valu
 const slipIn=()=>`<label for="f-slip">แนบสลิป / ใบเสร็จ (ถ้ามี)</label><input type="file" name="slip" id="f-slip" accept="image/*,application/pdf">`;
 const slipLink=u=>safeUrl(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">ดูสลิป</a>`:'';
 const busyBtn=(b,t)=>{b.disabled=!!t;if(t){b.dataset.t=b.textContent;b.textContent=t}else if(b.dataset.t)b.textContent=b.dataset.t};
-function quote(q,ci,co){const n=ci&&co&&co>ci?dayN(co)-dayN(ci):0;let per=0;
-if(q.mode==='whole'){per=WHOLE.find(w=>w.id===q.whole)?.price||0}else{per=q.rooms.reduce((s,r)=>s+(RM[r]?.price||0),0)+(q.karaoke?KR_PRICE:0)}
-const room=per*n,xb=q.xb.length*num(q.xbPrice)*n,sub=room+xb,disc=q.dOn?Math.round(sub*num(q.dPct))/100:0,total=sub-disc;return{n,per,room,xb,sub,disc,total,dep:Math.round(total*50)/100}}
+function quote(q,ci,co){const mon=q.rent==='month',n=mon?q.mon:ci&&co&&co>ci?dayN(co)-dayN(ci):0;let per=0;
+if(q.mode==='whole'){per=WHOLE.find(w=>w.id===q.whole)?.price||0}else{per=q.rooms.reduce((s,r)=>s+(r===RR?num(q.rp):RM[r]?.price||0),0)+(q.karaoke?KR_PRICE:0)}
+const room=per*n,xb=q.xb.length*num(q.xbPrice)*n,sub=room+xb,disc=q.dOn?Math.round(sub*num(q.dPct))/100:0,total=sub-disc;return{n,per,room,xb,sub,disc,total,dep:mon?num(q.md):Math.round(total*50)/100}}
 function capOf(q){return q.mode==='whole'?(WHOLE.find(w=>w.id===q.whole)?.cap||0):q.rooms.reduce((s,r)=>s+(RM[r]?.cap||0),0)}
 /* ---------- กล่องจากบอท LINE (LineBot.gs v2) บอทเก็บให้ คนกดยืนยัน ถ้าหลังบ้านยังเป็นตัวเก่า ส่วนนี้จะไม่แสดง ---------- */
 let ibAt=0;
@@ -452,8 +467,8 @@ const drawL=()=>{const q=$('#sq').value.trim().toLowerCase(),rf=way==='ref',A=de
 $('#sbl').innerHTML=A.map(b=>`<button type="button" class="it" data-sb="${esc(b.id)}" ${b.id===pick?'style="background:var(--soft)"':''}><span class="grow"><b>${esc(b.name)}</b>${hit(b)?' <span class="tag ok">ชื่อหรือเบอร์ตรง</span>':''}<br><span class="mut">${esc(dealLabel(b))} · ${thD(dealFrom(b))}</span></span><span class="mut">${rf?'รับไว้ '+baht(paid(b)):isEv(b)&&!num(b.total)?'ยังไม่ใส่ยอด':'ค้าง '+baht(Math.max(0,left(b)))}</span></button>`).join('')||'<div class="empty">ไม่พบการจอง</div>';
 $('#sbl').querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>{pick=b.dataset.sb;drawL();drawF()})};
 const drawK=()=>{$('#skd').innerHTML=[DEP,String(pick).startsWith('V')?EPAY:PAY].map(k=>`<button type="button" class="btn ${k===kind?'on':''}" data-k="${k}">${k}</button>`).join('');$('#skd').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{own=true;kind=b.dataset.k;drawK()})};
-const drawF=()=>{const b=deals().find(y=>y.id===pick);if(!b)return;$('#sf').hidden=false;const rf=way==='ref';$('#sn').textContent=(rf?'คืนเงินให้ ':'รับเงินจาก ')+b.name;$('#ss').textContent=rf?'ยืนยันคืนเงิน':'ยืนยันรับเงิน';$('#skd').style.display=$('#sqk').style.display=rf?'none':'';if(rf){kind=REF;$('#sa').oninput=null;$('#sf').scrollIntoView({block:'nearest'});return}const p=paid(b),dd=num(b.depositDue);const pay=isEv(b)?EPAY:PAY,nx=isEv(b)&&GHEvents.next(b);kind=nx||isEv(b)&&p>0||dd>0&&p>=dd?pay:DEP;drawK();
-const Q=[];if(nx)Q.push([`งวด ${nx.i+1}/${b.plan.length} = `+baht(nx.left),nx.left,pay]);if(dd-p>0)Q.push(['มัดจำ 50% = '+baht(dd-p),dd-p,DEP]);if(left(b)>0)Q.push([(p>0?'ที่เหลือทั้งหมด = ':'จ่ายเต็ม = ')+baht(left(b)),left(b),pay]);const fit=()=>{const v=num($('#sa').value);if(!own&&!nx&&p<=0&&v>0&&left(b)>0){kind=v>=left(b)?pay:DEP;drawK()}};own=false;$('#sa').oninput=fit;fit();
+const drawF=()=>{const b=deals().find(y=>y.id===pick);if(!b)return;$('#sf').hidden=false;const rf=way==='ref';$('#sn').textContent=(rf?'คืนเงินให้ ':'รับเงินจาก ')+b.name;$('#ss').textContent=rf?'ยืนยันคืนเงิน':'ยืนยันรับเงิน';$('#skd').style.display=$('#sqk').style.display=rf?'none':'';if(rf){kind=REF;$('#sa').oninput=null;$('#sf').scrollIntoView({block:'nearest'});return}const p=paid(b),dd=num(b.depositDue);const pay=isEv(b)?EPAY:PAY,nx=isEv(b)&&GHEvents.next(b);kind=nx||isEv(b)&&p>0||p>=dd&&(dd>0||!isEv(b)&&isMon(b))?pay:DEP;drawK();
+const Q=[];if(nx)Q.push([`งวด ${nx.i+1}/${b.plan.length} = `+baht(nx.left),nx.left,pay]);const rn=!isEv(b)&&isMon(b)&&rentPlan(b).find(x=>x.left>0);if(rn)Q.push([`ค่าเช่าเดือนที่ ${rn.i+1} = `+baht(rn.left),rn.left,PAY]);if(dd-p>0)Q.push([(rn?'มัดจำ = ':'มัดจำ 50% = ')+baht(dd-p),dd-p,DEP]);if(left(b)>0&&!(rn&&rn.left>=left(b)))Q.push([(rn?'ที่เหลือทั้งสัญญา = ':p>0?'ที่เหลือทั้งหมด = ':'จ่ายเต็ม = ')+baht(left(b)),left(b),pay]);const fit=()=>{const v=num($('#sa').value);if(rn){if(!own&&p<dd&&v>0){kind=v===rn.left&&v!==r2(dd-p)?pay:DEP;drawK()}return}if(!own&&!nx&&p<=0&&v>0&&left(b)>0){kind=v>=left(b)?pay:DEP;drawK()}};own=false;$('#sa').oninput=fit;fit();
 $('#sqk').innerHTML=Q.map((k,i)=>`<button type="button" class="btn" data-q="${i}">${k[0]}</button>`).join('');$('#sqk').querySelectorAll('[data-q]').forEach(k=>k.onclick=()=>{const z=Q[+k.dataset.q];$('#sa').value=z[1];kind=z[2];own=false;drawK()});$('#sf').scrollIntoView({block:'nearest'})};
 $('#sq').oninput=drawL;
 const drawW=()=>{$('#sway').innerHTML=[['in','เงินเข้า ลูกค้าโอนมา'],['out','เงินออก เราจ่ายเอง']].map(([k,t])=>`<button type="button" class="btn ${k===way||k==='out'&&way==='ref'?'on':''}" data-w="${k}">${t}</button>`).join('');
@@ -489,7 +504,8 @@ function openMsg(m,done){m.old=sameBk(m);const b={...m.b,checkIn:m.b.checkIn||''
 const mv=$('#mv');if(mv)mv.onclick=()=>GHEvents.fromMsg(m,!unitsOf(m.b).length&&done?done:unitsOf(m.b).length?()=>openMsg(m,done):undefined);
 $('#sh').querySelectorAll('[data-ob]').forEach(x=>x.onclick=()=>{bookingDetail(x.dataset.ob);const a=$('#pf')?.amount;if(a&&m.b._dep){a.value=m.b._dep;if(m.b._depDate)$('#pf').date.value=m.b._depDate;$('#pf').dataset.dirty='1';$('#pf').scrollIntoView()}})}
 /** เรื่องที่ต้องให้คนดูก่อนบันทึก: ห้องชน และราคาเหมาที่ฟอร์มคิดแยกห้อง */
-function msgIssues(m){const b=m.b,us=unitsOf(b),L=[],hit=new Set();for(const u of us)for(const x of clash([u],b.checkIn,b.checkOut,''))hit.add((u==='KR'?'คาราโอเกะ':u)+' ไม่ว่าง ชนกับการจองของ '+x.name);
+function msgIssues(m){const b=m.b,us=unitsOf(b),L=[],hit=new Set();if(us.includes(RR))L.push('เรือนรับรองต้องใส่ค่าเช่าเอง'+(/รายเดือน|ต่อเดือน|เดือนละ/.test(m.src||'')?' และเลือกว่าเช่ารายเดือน':''));
+for(const u of us)for(const x of clash([u],b.checkIn,b.checkOut,''))hit.add((u==='KR'?'คาราโอเกะ':rmName(u))+' ไม่ว่าง ชนกับการจองของ '+x.name);
 if(hit.size)L.push(...hit,b.mode==='whole'?'จึงยังไม่ได้เลือกหลังให้':'จึงไม่ได้เลือกห้องที่ไม่ว่างให้');
 if(b.mode!=='whole')for(const w of WHOLE)if(w.units.every(u=>us.includes(u))){const k=w.units.reduce((s,u)=>s+(u==='KR'?KR_PRICE:RM[u].price),0)-w.price;if(k>0)L.push(`${w.name.replace('เหมา','')} จองครบทั้งหลังพร้อมห้องอื่น แอปคิดราคาแยกห้อง แพงกว่าราคาเหมา ${baht(k)} บาทต่อคืน ถ้าขายราคาเหมาให้แยกเป็น 2 การจอง`)}
 return L}
@@ -523,12 +539,14 @@ return `${m.old.length?`<div class="warnbox">มีการจองของ $
 <details style="margin-top:10px"><summary style="min-height:32px;cursor:pointer">ดูข้อความต้นฉบับ</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 0">${esc(m.src)}</p></details></div>`}
 function fillMsg(f,m){if(m.b._paid)f.depDate.value=m.b._depDate||'';if(m.b._dep){f.dep.value=m.b._dep;if(m.b._cash)f.method.value='เงินสด';if(m.b._depDate)f.depDate.value=m.b._depDate}
 for(const k of m.miss){const e=f[k];if(!e||!e.style)continue;e.style.borderColor='var(--out)';e.addEventListener('input',()=>e.style.borderColor='',{once:true})}}
+/** ค่าเช่าเรือนรับรองต่อคืนหรือต่อเดือนที่บันทึกไว้ = ค่าห้องรวม ÷ จำนวนคืน (เดือน) ลบราคาห้องอื่นในการจองเดียวกัน */
+function rrRate(b){if(!(b.rooms||[]).includes(RR)||!num(b.roomCharge))return'';const n=isMon(b)?monthsOf(b):nights(b),v=n?r2(num(b.roomCharge)/n-realRooms(b).reduce((s,r)=>s+(RM[r]?.price||0),0)-(b.karaoke?KR_PRICE:0)):0;return v>0?v:''}
 function bookingForm(b,isNew,msg,done){const n=!b||!!isNew;b=b||{checkIn:today(),checkOut:addDays(today(),1)};
-const q={view:b.mode||'rooms',mode:b.mode||'rooms',rooms:[...(b.rooms||[])],whole:b.whole||'',karaoke:!!b.karaoke,xb:[...(b.xbeds||[])],xbPrice:b.xbPrice??'',dOn:num(b.discPct)>0,dPct:num(b.discPct)||10};let payPick='';
+const q={view:b.mode||'rooms',mode:b.mode||'rooms',rooms:realRooms(b),rent:isMon(b)?'month':'day',mon:isMon(b)?monthsOf(b):1,rp:rrRate(b),md:isMon(b)?num(b.depositDue)||'':'',whole:b.whole||'',karaoke:!!b.karaoke,xb:[...(b.xbeds||[])],xbPrice:b.xbPrice??'',dOn:num(b.discPct)>0,dPct:num(b.discPct)||10};let payPick='';
 openSheet(`<form id="bf"><div class="row"><h2 class="grow">${n?'จองใหม่':'แก้ไขการจอง'}</h2><button type="button" class="btn" data-x>ปิด</button></div>${msg?msgBox(msg):''}
 <label for="f-name">ชื่อผู้เข้าพัก *</label><input name="name" id="f-name" required value="${esc(b.name)}" autocomplete="off">
 <div class="g2"><div><label for="f-phone">เบอร์โทร</label><input name="phone" id="f-phone" type="tel" inputmode="tel" value="${esc(b.phone)}"></div><div><label for="f-pax">จำนวนผู้เข้าพัก</label><input name="pax" id="f-pax" inputmode="numeric" value="${esc(b.pax)}"></div></div>
-<div class="g2"><div><label for="f-checkIn">วันเข้า *</label><input name="checkIn" id="f-checkIn" type="date" required value="${esc(b.checkIn)}"></div><div><label for="f-checkOut">วันออก *</label><input name="checkOut" id="f-checkOut" type="date" required value="${esc(b.checkOut)}"></div></div>
+<div class="g2"><div><label for="f-checkIn">วันเข้า *</label><input name="checkIn" id="f-checkIn" type="date" required value="${esc(b.checkIn)}"></div><div id="cob"><label for="f-checkOut">วันออก *</label><input name="checkOut" id="f-checkOut" type="date" required value="${esc(b.checkOut)}"></div></div>
 <div id="rp"></div><div id="rq"></div>
 <div class="g2"><div><label for="f-idType">หลักฐานยืนยันตัวตน</label>${sel('idType',['','บัตรประชาชน','พาสปอร์ต'],b.idType||'')}</div><div><label for="f-idno">เลขบัตร/พาสปอร์ต</label><input name="idno" id="f-idno" value="${esc(b.idno)}"></div></div>
 <label for="f-source">ช่องทางการจอง</label><input name="source" id="f-source" list="srcs" value="${esc(b.source)}" placeholder="เช่น โทร, LINE, Facebook, Walk-in"><datalist id="srcs"><option>โทรศัพท์</option><option>LINE</option><option>Facebook</option><option>Walk-in</option><option>Booking.com</option><option>Agoda</option></datalist>
@@ -538,32 +556,43 @@ ${n?`<h3 style="margin-top:16px">รับเงินแล้ว (ยังไ
 <button class="btn p" style="width:100%;margin-top:16px" id="sv">บันทึก</button></form>`);
 const f=$('#bf'),rp=$('#rp');
 const drawQ=()=>{const ci=f.checkIn.value,co=f.checkOut.value,Q=quote(q,ci,co),cap=capOf(q)+q.xb.length,pax=num(f.pax.value);$('#rq').innerHTML=`<div class="card" style="background:var(--soft);margin-top:12px"><table><tbody>
-<tr><td>ค่าห้อง ${baht(Q.per)} × ${Q.n} คืน</td><td class="n">${baht(Q.room)}</td></tr>
+<tr><td>${q.rent==='month'?'ค่าเช่า':'ค่าห้อง'} ${baht(Q.per)} × ${Q.n} ${q.rent==='month'?'เดือน':'คืน'}</td><td class="n">${baht(Q.room)}</td></tr>
 ${q.xb.length?`<tr><td>เตียงเสริม ${q.xb.length} เตียง × ${Q.n} คืน</td><td class="n">${q.xbPrice===''?'ยังไม่ใส่ราคา':baht(Q.xb)}</td></tr>`:''}
 ${Q.disc?`<tr><td>ส่วนลด ${baht(num(q.dPct))}%</td><td class="n">−${baht(Q.disc)}</td></tr>`:''}
-<tr><th>ยอดรวม</th><td class="n"><b>${baht(Q.total)}</b></td></tr><tr><th>มัดจำ 50%</th><td class="n"><b>${baht(Q.dep)}</b></td></tr></tbody></table>
+<tr><th>ยอดรวม</th><td class="n"><b>${baht(Q.total)}</b></td></tr><tr><th>${q.rent==='month'?'มัดจำที่ตกลงกัน':'มัดจำ 50%'}</th><td class="n"><b>${baht(Q.dep)}</b></td></tr></tbody></table>
+${q.rooms.includes(RR)&&!num(q.rp)?'<div class="warnbox">ยังไม่ได้ใส่ค่าเช่าเรือนรับรอง</div>':''}
 ${cap&&pax>cap?`<div class="warnbox">จำนวนผู้เข้าพัก ${pax} คน เกินที่ห้องรับได้ ${cap} คน</div>`:''}</div>`;if(msg?.b._total&&Q.sub&&Math.abs(msg.b._total-Q.total)>=1)$('#rq').firstChild.insertAdjacentHTML('beforeend',`<div class="warnbox">ในข้อความบอกยอดรวม ${baht(msg.b._total)} แต่แอปคิดได้ ${baht(Q.total)} ตรวจจำนวนคืน ห้อง หรือส่วนลด</div>`);drawPay(Q)};
-// ปุ่มรับเงิน: มัดจำ 50% หรือจ่ายเต็มครั้งเดียว กดซ้ำเพื่อยกเลิก ถ้ายอดรวมเปลี่ยนหลังกด ยอดเงินเปลี่ยนตาม
-const drawPay=Q=>{if(!f.dep)return;const A={dep:Q.dep,full:Q.total};if(payPick)f.dep.value=A[payPick]||'';const v=num(f.dep.value),on=!v?'':v===Q.total?'full':v===Q.dep?'dep':'';
-f.querySelectorAll('[data-fp]').forEach(x=>{const k=x.dataset.fp;x.textContent=(k==='full'?'จ่ายเต็ม ':'มัดจำ 50% ')+baht(A[k]);x.disabled=!A[k];x.classList.toggle('on',k===on);x.setAttribute('aria-pressed',k===on);x.onclick=()=>{payPick=k===on?'':k;f.dep.value=payPick?A[k]:'';drawPay(Q)}})};
-const draw=()=>{const ci=f.checkIn.value,co=f.checkOut.value,busy=u=>clash([u],ci,co,b.id),bz=u=>busy(u).length>0;
-q.rooms=q.rooms.filter(r=>!bz(r));if(q.karaoke&&bz('KR'))q.karaoke=false;if(q.whole&&WHOLE.find(w=>w.id===q.whole).units.some(bz))q.whole='';
+// ปุ่มรับเงิน: มัดจำ หรือจ่ายเต็มครั้งเดียว (รายเดือน = ค่าเช่าเดือนแรก) กดซ้ำเพื่อยกเลิก ถ้ายอดรวมเปลี่ยนหลังกด ยอดเงินเปลี่ยนตาม
+const month1=Q=>rentPlan({checkIn:f.checkIn.value,rooms:[...q.rooms,MON],total:Q.total,checkOut:f.checkOut.value,payments:[]})[0]?.amount||0;
+const isFull=(v,Q)=>v>0&&Q.total>0&&(q.rent==='month'?payPick==='full'||v>=month1(Q)&&v!==Q.dep:v>=Q.total);
+const drawPay=Q=>{if(!f.dep)return;const mon=q.rent==='month',A={dep:Q.dep,full:mon?month1(Q):Q.total};if(payPick)f.dep.value=A[payPick]||'';const v=num(f.dep.value),on=!v?'':payPick||(v===Q.dep?'dep':v===A.full?'full':'');
+f.querySelectorAll('[data-fp]').forEach(x=>{const k=x.dataset.fp;x.textContent=(k==='full'?mon?'ค่าเช่าเดือนแรก ':'จ่ายเต็ม ':mon?'มัดจำ ':'มัดจำ 50% ')+baht(A[k]);x.style.display=mon&&k==='dep'&&!Q.dep?'none':'';x.disabled=!A[k];x.classList.toggle('on',k===on);x.setAttribute('aria-pressed',k===on);x.onclick=()=>{payPick=k===on?'':k;f.dep.value=payPick?A[k]:'';drawPay(Q)}})};
+/** เรือนรับรอง: แตะปุ่มเดียวเลือกได้เลยว่ารายวันหรือรายเดือน แล้วกรอกค่าเช่าเอง */
+const rrCard=(ci,co)=>{const r=RM[RR],on=q.rooms.includes(RR),mon=q.rent==='month',btn=(k,t)=>{const me=on&&(k==='month')===mon,x=clash([RR],ci,k==='month'?ci&&addMon(ci,q.mon):mon&&ci?addDays(ci,1):co,b.id);return `<button type="button" class="rc ${me?'on':''}" data-rr="${k}" ${x.length&&!me?'disabled':''}><b>${t}</b>${x.length?`<br><small class="busy">ไม่ว่าง: ${esc(x[0].name)} ${thD(x[0].checkIn)} → ${thD(x[0].checkOut)}</small>`:''}</button>`};
+return `<p style="margin:0 0 6px">${esc(r.desc)} · ${r.cap} คน</p><div class="rg">${btn('day','เช่ารายวัน')}${btn('month','เช่ารายเดือน')}</div>${on?`<div class="g2"><div><label for="rrp">${mon?'ค่าเช่าต่อเดือน':'ค่าเช่าต่อคืน'}</label><input id="rrp" inputmode="decimal" value="${esc(q.rp)}" placeholder="กรอกเอง"></div>${mon?`<div><label for="rrm">เช่ากี่เดือน</label><select id="rrm">${Array.from({length:MON_MAX},(_,i)=>`<option ${i+1===q.mon?'selected':''}>${i+1}</option>`).join('')}</select></div>`:''}</div>${mon?`<label for="rrd">มัดจำที่ตกลงกัน (ถ้ามี)</label><input id="rrd" inputmode="decimal" value="${esc(q.md)}" placeholder="กรอกเอง"><p class="mut" style="margin:8px 0 0">${ci?`เช่าถึง <b>${thD(co)}</b> · เก็บค่าเช่าทุกเดือน เริ่ม ${thD(ci)}<br>`:''}ค่าน้ำค่าไฟไม่รวมในยอดนี้ ลงแยกได้ในหน้าการจอง</p>`:''}`:''}`};
+const draw=()=>{const mon=q.rent==='month',ci=f.checkIn.value;if(mon&&ci)f.checkOut.value=addMon(ci,q.mon);$('#cob').hidden=mon;const co=f.checkOut.value,busy=u=>clash([u],ci,co,b.id),bz=u=>busy(u).length>0;
+if(!mon)q.rooms=q.rooms.filter(r=>!bz(r));if(q.karaoke&&bz('KR'))q.karaoke=false;if(q.whole&&WHOLE.find(w=>w.id===q.whole).units.some(bz))q.whole='';
 const sel_=q.mode==='whole'?(WHOLE.find(w=>w.id===q.whole)?.units||[]):q.rooms;const xbOk=sel_.filter(r=>XBED.includes(r));q.xb=q.xb.filter(r=>xbOk.includes(r));
 const Q=quote(q,ci,co),cap=capOf(q)+q.xb.length,pax=num(f.pax.value);
 const wBtn=w=>{const x=w.units.map(busy).flat();return `<button type="button" class="rc wide ${q.mode==='whole'&&q.whole===w.id?'on':''}" data-w="${w.id}" ${x.length?'disabled':''}><b>${esc(w.name)}</b> <span class="amt">${baht(w.price)}</span> <small>ต่อคืน</small><br><small>${w.cap} คน${w.note?' · '+esc(w.note):''}</small>${x.length?'<br><small class="busy">ไม่ว่าง: '+esc([...new Set(x.map(k=>k.name))].join(', '))+'</small>':''}</button>`};
-rp.innerHTML=`<h3 style="margin-top:16px">ห้องพัก <span class="mut">(ทุกห้องรวมอาหารเช้า)</span></h3>
+rp.innerHTML=`<h3 style="margin-top:16px">ห้องพัก <span class="mut">(G1–G14 รวมอาหารเช้า)</span></h3>
 <div class="seg" style="margin:8px 0"><button type="button" class="btn ${q.view==='rooms'?'on':''}" data-m="rooms">เลือกเป็นห้อง</button><button type="button" class="btn ${q.view==='whole'?'on':''}" data-m="whole">เหมาทั้งหลัง</button></div>
-${q.view==='rooms'?HOUSES.map(h=>`<p class="mut" style="margin:10px 0 4px">${esc(h)}</p>${WHOLE.filter(w=>w.house===h).map(wBtn).join('')}<div class="rg">${ROOMS.filter(r=>r.house===h).map(r=>{const x=busy(r.id);return `<button type="button" class="rc ${q.rooms.includes(r.id)?'on':''}" data-r="${r.id}" ${x.length?'disabled':''}><b>${r.id}</b> <span class="amt">${baht(r.price)}</span><br><small>${esc(r.desc)}${r.cap?' · '+r.cap+' คน':''}</small>${x.length?'<br><small class="busy">ไม่ว่าง: '+esc(x[0].name)+'</small>':''}</button>`}).join('')}${h==='บ้านริมน้ำ'?(()=>{const x=busy('KR');return `<button type="button" class="rc ${q.karaoke?'on':''}" data-k ${x.length?'disabled':''}><b>คาราโอเกะ</b> <span class="amt">${baht(KR_PRICE)}</span><br><small>ห้องคาราโอเกะ ไม่รวมครัว</small>${x.length?'<br><small class="busy">ไม่ว่าง: '+esc(x[0].name)+'</small>':''}</button>`})():''}</div>`).join('')
-:WHOLE.map(wBtn).join('')+'<p class="mut">G13 บ้านวิวแม่น้ำขายเหมาอยู่แล้ว เลือกได้ในแบบ "เลือกเป็นห้อง"</p>'}
+${q.view==='rooms'?HOUSES.map(h=>`<p class="mut" style="margin:10px 0 4px">${esc(h)}</p>${WHOLE.filter(w=>w.house===h).map(wBtn).join('')}${h===RM[RR].house?rrCard(ci,co):''}<div class="rg">${ROOMS.filter(r=>r.house===h&&r.id!==RR).map(r=>{const x=busy(r.id);return `<button type="button" class="rc ${q.rooms.includes(r.id)?'on':''}" data-r="${r.id}" ${x.length?'disabled':''}><b>${r.id}</b> <span class="amt">${baht(r.price)}</span><br><small>${esc(r.desc)}${r.cap?' · '+r.cap+' คน':''}</small>${x.length?'<br><small class="busy">ไม่ว่าง: '+esc(x[0].name)+'</small>':''}</button>`}).join('')}${h==='บ้านริมน้ำ'?(()=>{const x=busy('KR');return `<button type="button" class="rc ${q.karaoke?'on':''}" data-k ${x.length?'disabled':''}><b>คาราโอเกะ</b> <span class="amt">${baht(KR_PRICE)}</span><br><small>ห้องคาราโอเกะ ไม่รวมครัว</small>${x.length?'<br><small class="busy">ไม่ว่าง: '+esc(x[0].name)+'</small>':''}</button>`})():''}</div>`).join('')
+:WHOLE.map(wBtn).join('')+'<p class="mut">G13 บ้านวิวแม่น้ำขายเหมาอยู่แล้ว และเรือนรับรอง เลือกได้ในแบบ "เลือกเป็นห้อง"</p>'}
 ${xbOk.length?`<h3 style="margin-top:14px">เตียงเสริม</h3><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${xbOk.map(r=>`<label class="ck"><input type="checkbox" data-xb="${r}" ${q.xb.includes(r)?'checked':''}> ${r}${r==='G7'?' (แคบ)':''}</label>`).join('')}</div>
 <label for="xbp">ราคาเตียงเสริม ต่อเตียง ต่อคืน</label><input id="xbp" inputmode="decimal" value="${esc(q.xbPrice)}" placeholder="ยังไม่กำหนดราคา กรอกเอง">`:''}
 <label class="ck" style="margin-top:14px"><input type="checkbox" id="dOn" ${q.dOn?'checked':''}> ให้ส่วนลด</label>${q.dOn?`<div class="row"><input id="dPct" inputmode="decimal" value="${esc(q.dPct)}" style="width:90px"><span>%</span></div>`:''}
 `;
 drawQ();
 rp.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{q.view=x.dataset.m;q.mode=q.view==='rooms'&&WHOLE.find(w=>w.id===q.whole)?.house?'whole':q.view;draw()});
-rp.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{const r=x.dataset.r;q.mode='rooms';q.whole='';q.rooms=q.rooms.includes(r)?q.rooms.filter(y=>y!==r):[...q.rooms,r];draw()});
-rp.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{q.mode='rooms';q.whole='';q.karaoke=!q.karaoke;draw()});
-rp.querySelectorAll('[data-w]').forEach(x=>x.onclick=()=>{const w=WHOLE.find(k=>k.id===x.dataset.w),off=q.mode==='whole'&&q.whole===w.id;
+const toDay=()=>{if(q.rent!=='month')return;q.rent='day';q.rp='';q.rooms=[];const c=f.checkIn.value;if(c)f.checkOut.value=addDays(c,1)};
+rp.querySelectorAll('[data-rr]').forEach(x=>x.onclick=()=>{const k=x.dataset.rr,on=q.rooms.includes(RR)&&q.rent===k,was=q.rent;q.mode='rooms';q.whole='';
+if(k==='month'){if(!on&&(q.karaoke||q.rooms.some(r=>r!==RR)))toast('เช่ารายเดือนแยกเป็นการจองของตัวเอง ห้องอื่นที่เลือกไว้ถูกเอาออก');q.karaoke=false;if(on)toDay();else{q.rooms=[RR];q.rent='month';q.rp=''}}
+else{toDay();q.rooms=on?q.rooms.filter(y=>y!==RR):[...q.rooms,RR];if(was!==q.rent||on)q.rp=''}draw()});
+const rrp=$('#rrp'),rrm=$('#rrm'),rrd=$('#rrd');if(rrp)rrp.oninput=()=>{q.rp=rrp.value.trim();drawQ()};if(rrd)rrd.oninput=()=>{q.md=rrd.value.trim();drawQ()};if(rrm)rrm.onchange=()=>{q.mon=+rrm.value;draw()};
+rp.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{const r=x.dataset.r;toDay();q.mode='rooms';q.whole='';q.rooms=q.rooms.includes(r)?q.rooms.filter(y=>y!==r):[...q.rooms,r];draw()});
+rp.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{toDay();q.mode='rooms';q.whole='';q.karaoke=!q.karaoke;draw()});
+rp.querySelectorAll('[data-w]').forEach(x=>x.onclick=()=>{const w=WHOLE.find(k=>k.id===x.dataset.w),off=q.mode==='whole'&&q.whole===w.id;toDay();
 if(!off&&unitsOf({mode:'rooms',rooms:q.rooms,karaoke:q.karaoke}).some(u=>!w.units.includes(u)))toast('เปลี่ยนเป็นเหมาหลังแล้ว ห้องอื่นที่เลือกไว้ถูกเอาออก ถ้าต้องการด้วยให้จองแยกอีกรายการ');
 q.mode=off?q.view:'whole';q.whole=off?'':w.id;q.rooms=[];q.karaoke=false;draw()});
 rp.querySelectorAll('[data-xb]').forEach(x=>x.onchange=()=>{const r=x.dataset.xb;q.xb=x.checked?[...q.xb,r]:q.xb.filter(y=>y!==r);draw()});
@@ -574,8 +603,8 @@ f.onsubmit=async ev=>{ev.preventDefault();const d=Object.fromEntries(new FormDat
 const us=unitsOf(q);if(!us.length){toast('เลือกห้องก่อน');return}if(clash(us,d.checkIn,d.checkOut,b.id).length){toast('มีห้องที่ไม่ว่างในช่วงวันนี้');return}
 if(num(d.dep)>0&&msg?.b._paid&&!d.depDate){toast('ใส่วันที่รับเงิน');f.depDate.focus();return}
 const Q=quote(q,d.checkIn,d.checkOut),sv=$('#sv'),had=rcIds();busyBtn(sv,'กำลังบันทึก…');
-try{const rec={name:d.name.trim(),phone:d.phone.trim(),pax:d.pax.trim(),idType:d.idType,idno:d.idno.trim(),checkIn:d.checkIn,checkOut:d.checkOut,mode:q.mode,rooms:q.mode==='rooms'?q.rooms:[],whole:q.mode==='whole'?q.whole:'',karaoke:q.mode==='rooms'&&q.karaoke,xbeds:q.xb,xbPrice:q.xbPrice,discPct:q.dOn?num(q.dPct):0,roomCharge:Q.room,xbCharge:Q.xb,discount:Q.disc,total:Q.total,depositDue:Q.dep,source:(d.source||'').trim(),note:d.note.trim()};
-rec.room=roomsLabel(rec);if(!n)rec.status=d.status;const p={id:n?'':b.id,b:rec};const got=n&&num(d.dep)>0?{amount:num(d.dep),date:d.depDate||today(),method:d.method,slip:await prepSlip(f.slip?.files?.[0])}:null,full=!!got&&Q.total>0&&got.amount>=Q.total;
+try{const rec={name:d.name.trim(),phone:d.phone.trim(),pax:d.pax.trim(),idType:d.idType,idno:d.idno.trim(),checkIn:d.checkIn,checkOut:d.checkOut,mode:q.mode,rooms:q.mode!=='rooms'?[]:q.rent==='month'?[...q.rooms,MON]:q.rooms,whole:q.mode==='whole'?q.whole:'',karaoke:q.mode==='rooms'&&q.karaoke,xbeds:q.xb,xbPrice:q.xbPrice,discPct:q.dOn?num(q.dPct):0,roomCharge:Q.room,xbCharge:Q.xb,discount:Q.disc,total:Q.total,depositDue:Q.dep,source:(d.source||'').trim(),note:d.note.trim()};
+rec.room=roomsLabel(rec);if(!n)rec.status=d.status;const p={id:n?'':b.id,b:rec};const got=n&&num(d.dep)>0?{amount:num(d.dep),date:d.depDate||today(),method:d.method,slip:await prepSlip(f.slip?.files?.[0])}:null,full=!!got&&isFull(got.amount,Q);
 if(got&&!full)p.dep=got;const ids=new Set(S.bookings.map(x=>x.id));await api('saveBooking',p);
 // หลังบ้านลงเงินที่ส่งมากับการจองเป็น "มัดจำ" เสมอ จ่ายเต็มจึงลงแยกเป็น "ชำระค่าห้อง"
 if(full&&!await payFull(S.bookings.find(x=>!ids.has(x.id)&&x.name===rec.name&&x.checkIn===rec.checkIn&&unitsOf(x).join()===us.join()),got,done))return;
@@ -584,10 +613,10 @@ toast(n?'บันทึกการจองแล้ว':'แก้ไขแ�
 async function payFull(b,got,done){try{if(!b)throw new Error('ไม่พบการจองที่เพิ่งบันทึก');await api('addPayment',{bookingId:b.id,kind:PAY,...got});return true}catch(e){
 // เน็ตอาจหลุดหลังหลังบ้านบันทึกไปแล้ว ดูข้อมูลล่าสุดก่อนบอกว่าไม่สำเร็จ
 let seen=true;try{await refresh()}catch(x){seen=false}const x=b&&S.bookings.find(y=>y.id===b.id);if(x&&paid(x)>=got.amount)return true;
-if(done)done();if(x)bookingDetail(x.id);else if(!done)closeSheet();toast(seen?'จองแล้ว แต่ยังไม่ได้ลงเงิน กด จ่ายเต็ม แล้วบันทึกการชำระ':'จองแล้ว แต่ไม่แน่ใจว่าลงเงินหรือยัง ตรวจยอดรับแล้วก่อนลงซ้ำ');return false}}
+if(done)done();if(x)bookingDetail(x.id);else if(!done)closeSheet();toast(seen?'จองแล้ว แต่ยังไม่ได้ลงเงิน ลงต่อที่ เพิ่มการชำระ ด้านล่าง':'จองแล้ว แต่ไม่แน่ใจว่าลงเงินหรือยัง ตรวจยอดรับแล้วก่อนลงซ้ำ');return false}}
 /* ---------- ใบเสร็จ (หลังบ้าน v8 ขึ้นไป ถ้ายังเป็นตัวเก่า S.receipts จะไม่มี และส่วนนี้จะไม่แสดง) วาดใน receipt.js ---------- */
 const VOID='ยกเลิก',hasRc=()=>!!(S.receipts&&window.GHReceipt),rcOf=pid=>(S.receipts||[]).find(r=>r.paymentId===pid&&r.status!==VOID);
-const RCN={room:Object.fromEntries(ROOMS.map(r=>[r.id,{price:r.price,name:r.house==='บ้านกีตาร์'?'ห้อง '+(r.id==='G4'?'Family ':'Standard ')+(r.desc.match(/สี[^\s·]+/)||[r.id])[0]:r.id==='G13'||r.id==='G14'?r.house:r.house+(r.id==='G12'?' กระท่อม ':' ห้อง ')+r.id}])),whole:Object.fromEntries(WHOLE.map(w=>[w.id,{name:w.name,price:w.price}])),karaoke:{name:'ห้องคาราโอเกะ',price:KR_PRICE}};
+const RCN={room:Object.fromEntries(ROOMS.map(r=>[r.id,{price:r.price,name:r.house==='บ้านกีตาร์'?'ห้อง '+(r.id==='G4'?'Family ':'Standard ')+(r.desc.match(/สี[^\s·]+/)||[r.id])[0]:r.id==='G13'||r.id==='G14'||r.id===RR?r.house:r.house+(r.id==='G12'?' กระท่อม ':' ห้อง ')+r.id}])),whole:Object.fromEntries(WHOLE.map(w=>[w.id,{name:w.name,price:w.price}])),karaoke:{name:'ห้องคาราโอเกะ',price:KR_PRICE}};
 let artP=null;const rcArt=()=>artP=artP||gs('api','receiptArt',CRED,null).catch(e=>{artP=null;throw e});
 const rcSign=()=>store.get('gh_sign')!=='no',canFile=f=>{try{return !!navigator.canShare?.({files:[f]})}catch(e){return false}};
 function saveFile(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('บันทึกแล้ว ดูในโฟลเดอร์ดาวน์โหลด')}
@@ -694,7 +723,7 @@ function bindPay(b,again){const sh=$('#sh'),pays=b.payments||[];if(hasRc()){cons
 const pf=$('#pf'),setK=k=>{sh.querySelectorAll('[data-pk]').forEach(y=>y.classList.toggle('on',y.dataset.pk===k));pf.kind.value=k},drawQk=()=>pf.querySelectorAll('[data-qa]').forEach(y=>{const on=num(pf.amount.value)===+y.dataset.qa&&pf.kind.value===y.dataset.qk;y.classList.toggle('on',on);y.setAttribute('aria-pressed',on)});
 let own=false;pf.addEventListener('input',()=>{pf.dataset.dirty='1'});
 // ยังไม่เคยรับเงินและไม่แบ่งงวด: พิมพ์ยอดเต็ม = ชำระ พิมพ์น้อยกว่า = มัดจำ เว้นแต่คนเลือกประเภทเองแล้ว
-pf.amount.addEventListener('input',()=>{const t=num(b.total),v=num(pf.amount.value);if(!own&&!pays.length&&t>0&&v>0&&b.status!==CX&&!(b.plan||[]).length)setK(v>=t?isEv(b)?EPAY:PAY:DEP);drawQk()});
+pf.amount.addEventListener('input',()=>{const t=num(b.total),v=num(pf.amount.value);if(!own&&!pays.length&&t>0&&v>0&&b.status!==CX&&!(b.plan||[]).length&&!isMon(b))setK(v>=t?isEv(b)?EPAY:PAY:DEP);drawQk()});
 sh.querySelectorAll('[data-pk]').forEach(x=>x.onclick=()=>{own=true;setK(x.dataset.pk);drawQk()});
 pf.querySelectorAll('[data-qa]').forEach(x=>x.onclick=()=>{pf.dataset.dirty='1';pf.amount.value=x.dataset.qa;setK(x.dataset.qk);drawQk()});drawQk();
 sh.querySelectorAll('[data-dp]').forEach(x=>x.onclick=async()=>{if(x.dataset.ok!=='1'){x.dataset.ok='1';x.textContent='ยืนยัน';return}try{await api('delPayment',{id:x.dataset.dp});again()}catch(e){toast(errMsg(e))}});
@@ -710,7 +739,7 @@ const note=[line,b.note].filter(Boolean).join('\n');if(note.length>1000)throw ne
 const {payments,...rec}=b;await api('saveBooking',{id,b:{...rec,...ch,note}})}
 /** ยกเลิกพร้อมบันทึกเหตุผล ถ้าหลังบ้านไม่รับการบันทึกทั้งใบเพราะข้อมูลห้องเดิม ให้เปลี่ยนแค่สถานะ คืน false เมื่อไม่ได้เก็บเหตุผล */
 async function cancelLate(id,line){try{await patchBooking(id,{status:CX},line);return true}catch(e){if(!/^(ห้องไม่ว่าง|ต้องเลือกห้อง|วันออก|หมายเหตุยาว)/.test(e.message))throw e;await api('setStatus',{id,status:CX});return false}}
-function lateBox(b){const n=$('#lt'),d=today(),p=paid(b),N=nights(b),gone=b.checkOut<d,by=` (บันทึก ${thD(d)} โดย ${S.me.name})`;
+function lateBox(b){const n=$('#lt'),d=today(),p=paid(b),N=nights(b),end=ci=>isMon(b)?addMon(ci,monthsOf(b)):addDays(ci,N),gone=b.checkOut<d,by=` (บันทึก ${thD(d)} โดย ${S.me.name})`;
 const opt=(k,t,x,c)=>`<button type="button" class="rc wide ${c||''}" data-lt="${k}"><b>${t}</b><br><small>${x}</small></button>`;
 const wrap=h=>{n.innerHTML=`<div class="card" style="background:var(--soft);margin:12px 0">${h}</div>`};
 const step=(t,h,ok,go)=>{$('#pf').dataset.dirty='1';wrap(`<form id="lf"><h3>${t}</h3>${h}<div class="row" style="margin-top:14px"><button type="button" class="btn" id="lb">ย้อนกลับ</button><button class="btn p grow" id="lk">${ok}</button></div></form>`);
@@ -720,8 +749,8 @@ await go(ev.target)}catch(e){toast(errMsg(e));if(k.isConnected){busyBtn(k);$('#l
 const done=m=>{bookingDetail(b.id);toast(m)},LOST='ยกเลิกแล้ว แต่เก็บเหตุผลลงหมายเหตุไม่ได้';
 const F={
 in:async x=>{busyBtn(x,'กำลังบันทึก…');try{await api('setStatus',{id:b.id,status:gone?OUT:IN});done(gone?'บันทึกว่าเข้าพักแล้ว':'เช็คอินแล้ว')}catch(e){toast(errMsg(e));if(x.isConnected)bookingDetail(b.id)}},
-mv:()=>{step('เลื่อนวันเข้าพัก',`<label for="lci">วันเข้าพักใหม่</label><input type="date" id="lci" min="${d}" value="${d}" required><p id="lav" style="margin:8px 0 0"></p><p class="mut" style="margin:4px 0 0">ห้อง จำนวนคืน ราคา และมัดจำเหมือนเดิม ถ้าต้องการเปลี่ยน กด "แก้ไข"</p>`,'บันทึกวันใหม่',async f=>{const ci=$('#lci').value;await patchBooking(b.id,{checkIn:ci,checkOut:addDays(ci,N)},'เลื่อนจาก '+thD(b.checkIn)+by);done('เลื่อนวันเข้าพักแล้ว')});
-const i=$('#lci'),dr=()=>{const ci=i.value,ok=ci>=d,x=ok?clash(unitsOf(b),ci,addDays(ci,N),b.id):[];$('#lav').innerHTML=!ok?'เลือกตั้งแต่วันนี้เป็นต้นไป':x.length?`<span class="tag cx">ห้องไม่ว่าง</span> ชนกับ ${esc([...new Set(x.map(k=>k.name))].join(', '))}`:`<span class="tag ok">ห้องว่าง</span> ${thD(ci)} → ${thD(addDays(ci,N))} · ${N} คืน`;$('#lk').disabled=!ok||x.length>0};i.oninput=dr;dr()},
+mv:()=>{step('เลื่อนวันเข้าพัก',`<label for="lci">วันเข้าพักใหม่</label><input type="date" id="lci" min="${d}" value="${d}" required><p id="lav" style="margin:8px 0 0"></p><p class="mut" style="margin:4px 0 0">ห้อง จำนวนคืน ราคา และมัดจำเหมือนเดิม ถ้าต้องการเปลี่ยน กด "แก้ไข"</p>`,'บันทึกวันใหม่',async f=>{const ci=$('#lci').value;await patchBooking(b.id,{checkIn:ci,checkOut:end(ci)},'เลื่อนจาก '+thD(b.checkIn)+by);done('เลื่อนวันเข้าพักแล้ว')});
+const i=$('#lci'),dr=()=>{const ci=i.value,ok=ci>=d,x=ok?clash(unitsOf(b),ci,end(ci),b.id):[];$('#lav').innerHTML=!ok?'เลือกตั้งแต่วันนี้เป็นต้นไป':x.length?`<span class="tag cx">ห้องไม่ว่าง</span> ชนกับ ${esc([...new Set(x.map(k=>k.name))].join(', '))}`:`<span class="tag ok">ห้องว่าง</span> ${thD(ci)} → ${thD(end(ci))} · ${stayLen(b)}`;$('#lk').disabled=!ok||x.length>0};i.oninput=dr;dr()},
 keep:()=>step('ยกเลิก และยึดมัดจำ',`<p style="margin:8px 0 0">ยึดเงินที่รับไว้ <b>${baht(p)} บาท</b> และเปิดห้องให้จองใหม่ได้</p><p class="mut" style="margin:4px 0 0">ยอดนี้อยู่ในรายรับตั้งแต่วันที่รับเงินแล้ว ไม่ต้องลงซ้ำ</p>`,'ยืนยันยึดมัดจำ',async()=>{const ok=await cancelLate(b.id,`${NOSHOW} ยึดมัดจำ ${baht(p)} บาท${by}`);done(ok?'ยกเลิกและยึดมัดจำแล้ว':LOST)}),
 ref:()=>{step('ยกเลิก และคืนมัดจำ',`<label for="la">คืนเงินกี่บาท (รับไว้ ${baht(p)})</label><input id="la" inputmode="decimal" value="${p}" required><p class="mut" id="lr" style="margin:4px 0 0"></p><label for="ld">วันที่คืนเงิน</label><input type="date" id="ld" value="${d}" required>${sel('lm',METH,METH[0]).replace('<select','<label for="f-lm">ช่องทาง</label><select')}<label for="ls">แนบสลิปโอนคืน (ถ้ามี)</label><input type="file" id="ls" accept="image/*,application/pdf"><p class="mut" style="margin:8px 0 0">แอปบันทึกไว้เท่านั้น ไม่ได้โอนเงินให้</p>`,'ยืนยันคืนเงิน',async()=>{const a=Math.round(num($('#la').value)*100)/100;
 await api('addPayment',{bookingId:b.id,kind:REF,amount:a,date:$('#ld').value,method:$('#f-lm').value,slip:await prepSlip($('#ls').files[0])});
@@ -736,19 +765,33 @@ const menu=()=>{delete $('#pf').dataset.dirty;wrap(`<h3 style="margin-bottom:10p
 +(p>0?opt('keep','ไม่มา ยกเลิก และยึดมัดจำ','ยึดไว้ '+baht(p)+' บาท')+opt('ref','ไม่มา ยกเลิก และคืนมัดจำ','คืนเต็มหรือบางส่วน')
 :opt('cx','ไม่มา ยกเลิก','แอปยังไม่มียอดรับเงินของการจองนี้')+opt('pay','รับมัดจำไว้แล้ว แต่ยังไม่ได้ลงในแอป','ลงยอดก่อน แล้วจะเลือกยึดหรือคืนมัดจำได้')));
 n.querySelectorAll('[data-lt]').forEach(x=>x.onclick=()=>F[x.dataset.lt](x))};menu()}
-function bookingDetail(id){const b=S.bookings.find(x=>x.id===id);if(!b){closeSheet();return}const p=paid(b),t=num(b.total),dd=num(b.depositDue);
+/** ค่าน้ำค่าไฟของเรือนรับรองลงเป็นรายรับแยกจากค่าเช่า (แท็บ Entries) หาเจอจากหมวดและชื่อผู้เช่าในรายละเอียด */
+const UTIL=['ค่าน้ำ เรือนรับรอง','ค่าไฟ เรือนรับรอง'],utilsOf=b=>S.entries.filter(e=>e.type===TIN&&UTIL.includes(e.cat)&&(e.note===b.name||String(e.note||'').startsWith(b.name+' · '))&&e.date>=b.checkIn);
+function rentCard(b){if(!isMon(b))return'';const L=rentPlan(b),U=utilsOf(b).sort((x,y)=>x.date<y.date?-1:1),d=today();
+return `<div class="card" style="margin-top:12px"><h3>ค่าเช่ารายเดือน</h3>${num(b.total)?L.map(x=>`<div class="it" style="cursor:default"><span class="grow"><b>เดือนที่ ${x.i+1}</b> <span class="mut">ครบกำหนด ${thD(x.due)}</span></span><span style="text-align:right">${baht(x.amount)}<br><span class="tag ${!x.left?'ok':x.due<d?'cx':x.due===d?'warn':''}">${!x.left?'จ่ายแล้ว':(x.left<x.amount?'เหลือ '+baht(x.left):x.due<d?'เลยกำหนด':x.due===d?'ครบวันนี้':'ยังไม่ถึง')}</span></span></div>`).join(''):'<div class="empty">ยังไม่ได้ใส่ค่าเช่า กด "แก้ไข" เพื่อใส่</div>'}</div>
+<div class="card"><h3>ค่าน้ำค่าไฟ</h3><p class="mut" style="margin:4px 0 8px">เก็บแยกจากค่าเช่า ไม่นับในยอดด้านบน</p>${U.map(e=>`<div class="it" style="cursor:default"><span class="grow">${esc(e.cat.split(' ')[0])}<br><span class="mut">${thD(e.date)} · ${esc(e.method)}</span></span><span class="amt in">+${baht(num(e.amount))}</span></div>`).join('')}${b.status===CX?'':'<button type="button" class="btn" id="ub" style="width:100%;margin-top:8px">+ รับค่าน้ำค่าไฟ</button>'}</div>`}
+function utilForm(b){openSheet(`<form id="uf"><div class="row"><button type="button" class="btn" id="uk">‹ กลับ</button><h2 class="grow">รับค่าน้ำค่าไฟ</h2><button type="button" class="btn" data-x>ปิด</button></div><p style="margin:10px 0 0">${esc(b.name)} · เรือนรับรอง</p>
+<div class="g2">${['ค่าน้ำ','ค่าไฟ'].map((t,i)=>`<div><label for="u${i}">${t} (บาท)</label><input id="u${i}" inputmode="decimal" placeholder="กรอกเอง"></div>`).join('')}</div>
+<label for="ud">วันที่รับเงิน</label><input type="date" id="ud" value="${today()}" required>${sel('um',METH,METH[0]).replace('<select','<label for="f-um">ช่องทาง</label><select')}${slipIn()}
+<p class="mut" style="margin:10px 0 0">ลงเป็นรายรับแยกหมวด ยังไม่ออกใบเสร็จให้</p><button class="btn p" id="us" style="width:100%;min-height:54px;margin-top:12px">บันทึก</button></form>`);
+$('#uk').onclick=()=>bookingDetail(b.id);$('#uf').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,I=[0,1].map(i=>$('#u'+i)),s=$('#us');if(!I.some(x=>num(x.value)>0)){toast('ใส่ค่าน้ำหรือค่าไฟ');return}
+busyBtn(s,'กำลังบันทึก…');try{const slip=await prepSlip($('#f-slip').files[0]),date=$('#ud').value,method=$('#f-um').value;
+// บันทึกทีละรายการ อันที่สำเร็จแล้วล้างช่องทิ้ง กดซ้ำหลังเน็ตหลุดจะได้ไม่ลงซ้ำ
+for(const [i,x] of I.entries()){if(!(num(x.value)>0))continue;await api('saveEntry',{id:'',e:{type:TIN,date,amount:num(x.value),cat:UTIL[i],method,note:b.name+' · '+thD(date)},slip});x.value=''}
+toast('บันทึกค่าน้ำค่าไฟแล้ว');if(f.isConnected)bookingDetail(b.id)}catch(e){toast(errMsg(e));if(s.isConnected)busyBtn(s)}}}
+function bookingDetail(id){const b=S.bookings.find(x=>x.id===id);if(!b){closeSheet();return}const p=paid(b),t=num(b.total),dd=num(b.depositDue),rn=isMon(b)&&rentPlan(b).find(x=>x.left>0);
 const late=isLate(b),next=late?null:b.status===BK?[IN,'เช็คอิน']:b.status===IN?[OUT,'เช็คเอาท์']:null;
 openSheet(`<div class="row"><span class="rm" style="font-size:18px">${esc(rmShort(b))}</span><h2 class="grow">${esc(b.name)}</h2><button class="btn" data-x>ปิด</button></div>
-<p style="margin:10px 0"><span class="tag ${STC[b.status]||''}">${esc(b.status)}</span> ${thD(b.checkIn)} → ${thD(b.checkOut)} · ${nights(b)} คืน${b.pax?' · '+esc(b.pax)+' คน':''}<br><b>${esc(roomsLabel(b))}</b>${(b.xbeds||[]).length?' · เตียงเสริม '+esc(b.xbeds.join(', ')):''}</p>
+<p style="margin:10px 0"><span class="tag ${STC[b.status]||''}">${esc(b.status)}</span> ${thD(b.checkIn)} → ${thD(b.checkOut)} · ${stayLen(b)}${b.pax?' · '+esc(b.pax)+' คน':''}<br><b>${esc(roomsLabel(b))}</b>${(b.xbeds||[]).length?' · เตียงเสริม '+esc(b.xbeds.join(', ')):''}</p>
 ${late?'<div id="lt"></div>':''}${b.status===CX&&!String(b.note||'').startsWith(NOSHOW)?'<div class="warnbox">กติกาคืนมัดจำเมื่อยกเลิก: รอเจ้าของยืนยัน ตอนนี้ให้บันทึกการคืนเงินเองที่ "คืนเงินลูกค้า"</div>':''}
 <table><tbody>${[['เบอร์โทร',b.phone],[b.idType||'บัตร/พาสปอร์ต',b.idno],['ช่องทางจอง',b.source],['หมายเหตุ',b.note],['ผู้บันทึก',b.createdBy]].filter(r=>r[1]).map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}
-<tr><th>ค่าห้อง</th><td class="n">${baht(num(b.roomCharge))}</td></tr>${num(b.xbCharge)?`<tr><th>เตียงเสริม</th><td class="n">${baht(num(b.xbCharge))}</td></tr>`:''}${num(b.discount)?`<tr><th>ส่วนลด ${baht(num(b.discPct))}%</th><td class="n">−${baht(num(b.discount))}</td></tr>`:''}
-<tr><th>ยอดรวม</th><td class="n"><b>${baht(t)}</b></td></tr><tr><th>มัดจำ 50%</th><td class="n">${baht(dd)} ${p>=dd?'<span class="tag ok">ครบ</span>':'<span class="tag warn">ยังไม่ครบ</span>'}</td></tr>
-<tr><th>รับแล้ว</th><td class="n">${baht(p)}${t>0&&p>=t&&b.status!==CX?' <span class="tag ok">จ่ายครบแล้ว</span>':''}</td></tr>${b.status===CX?'':`<tr><th>คงค้าง</th><td class="n"><b>${baht(t-p)}</b></td></tr>`}</tbody></table>
+<tr><th>${isMon(b)?'ค่าเช่า '+monthsOf(b)+' เดือน':'ค่าห้อง'}</th><td class="n">${baht(num(b.roomCharge))}</td></tr>${num(b.xbCharge)?`<tr><th>เตียงเสริม</th><td class="n">${baht(num(b.xbCharge))}</td></tr>`:''}${num(b.discount)?`<tr><th>ส่วนลด ${baht(num(b.discPct))}%</th><td class="n">−${baht(num(b.discount))}</td></tr>`:''}
+<tr><th>ยอดรวม</th><td class="n"><b>${baht(t)}</b></td></tr>${isMon(b)&&!dd?'':`<tr><th>${isMon(b)?'มัดจำที่ตกลงกัน':'มัดจำ 50%'}</th><td class="n">${baht(dd)} ${p>=dd?'<span class="tag ok">ครบ</span>':'<span class="tag warn">ยังไม่ครบ</span>'}</td></tr>`}
+<tr><th>รับแล้ว</th><td class="n">${baht(p)}${t>0&&p>=t&&b.status!==CX?' <span class="tag ok">จ่ายครบแล้ว</span>':''}</td></tr>${b.status===CX?'':`<tr><th>${isMon(b)?'ค่าเช่าที่เหลือทั้งสัญญา':'คงค้าง'}</th><td class="n"><b>${baht(t-p)}</b></td></tr>`}</tbody></table>${rentCard(b)}
 <div class="row" style="margin:14px 0;flex-wrap:wrap">${next?`<button class="btn p grow" data-st="${esc(next[0])}">${next[1]}</button>`:''}<button class="btn grow" id="eb">แก้ไข</button>${b.status===BK&&!late?`<button class="btn d grow" data-st="${CX}">ยกเลิก</button>`:''}</div>
-${payBlock(b,[DEP,PAY,REF],p<dd||!t&&!p?DEP:PAY,p<dd?dd-p:t>p?t-p:'',b.status===CX||p>=dd||t<=p?[]:[[p>0?'มัดจำส่วนที่เหลือ':'มัดจำ 50%',Math.round((dd-p)*100)/100,DEP],[p>0?'จ่ายที่เหลือทั้งหมด':'จ่ายเต็ม',Math.round((t-p)*100)/100,PAY]])}
+${payBlock(b,[DEP,PAY,REF],p<dd||!t&&!p?DEP:PAY,p<dd?r2(dd-p):rn?rn.left:t>p?r2(t-p):'',b.status===CX||p>=dd||t<=p?[]:[[isMon(b)?'มัดจำ':p>0?'มัดจำส่วนที่เหลือ':'มัดจำ 50%',r2(dd-p),DEP],rn?['ค่าเช่าเดือนที่ '+(rn.i+1),rn.left,PAY]:[p>0?'จ่ายที่เหลือทั้งหมด':'จ่ายเต็ม',r2(t-p),PAY]])}
 ${isAdmin()?'<button class="btn d" id="db" style="width:100%;margin-top:6px">ลบการจองนี้</button>':''}`);
-openB=id;bindPay(b,()=>bookingDetail(b.id));if(late)lateBox(b);const sh=$('#sh');$('#eb').onclick=async()=>{if(!fresh){busyBtn($('#eb'),'กำลังดึงข้อมูลล่าสุด…');try{await sure()}catch(e){toast(errMsg(e));const x=$('#eb');if(x)busyBtn(x);return}if(openB!==id)return}const x=S.bookings.find(y=>y.id===id);x?bookingForm(x):closeSheet()};
+openB=id;bindPay(b,()=>bookingDetail(b.id));if(late)lateBox(b);const sh=$('#sh'),ub=$('#ub');if(ub)ub.onclick=()=>utilForm(b);$('#eb').onclick=async()=>{if(!fresh){busyBtn($('#eb'),'กำลังดึงข้อมูลล่าสุด…');try{await sure()}catch(e){toast(errMsg(e));const x=$('#eb');if(x)busyBtn(x);return}if(openB!==id)return}const x=S.bookings.find(y=>y.id===id);x?bookingForm(x):closeSheet()};
 sh.querySelectorAll('[data-st]').forEach(x=>x.onclick=async()=>{if(x.dataset.st===CX&&x.dataset.ok!=='1'){x.dataset.ok='1';x.textContent='แตะอีกครั้งเพื่อยืนยัน';return}busyBtn(x,'กำลังบันทึก…');try{await api('setStatus',{id:b.id,status:x.dataset.st});toast('อัปเดตสถานะแล้ว');x.dataset.st===CX?bookingDetail(b.id):closeSheet()}catch(e){toast(errMsg(e));busyBtn(x)}});
 const dbn=$('#db');if(dbn)dbn.onclick=async()=>{if(dbn.dataset.ok!=='1'){dbn.dataset.ok='1';dbn.textContent='แตะอีกครั้งเพื่อยืนยันการลบ';return}try{await api('delBooking',{id:b.id});toast('ลบแล้ว');closeSheet()}catch(e){toast(errMsg(e))}};}
 function entryForm(type,e){const n=!e;e=e||{type,date:today(),method:METH[0]};const own=n||isAdmin()||e.by===S.me.name;const cats=e.type===TIN?S.incomeCats:S.expenseCats;
