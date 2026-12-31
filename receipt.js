@@ -25,6 +25,7 @@ return (b?read(b)+'บาท':c?'':'ศูนย์บาท')+(c?read(c)+'ส�
 function lines(r,names){
 const s=r.snap||{},n=nightsOf(s),amt=Number(r.amount)||0,total=Number(s.total)||0,before=Number(r.paidBefore)||0;
 if(s.ev)return eventLines(r,s,amt,total,before);
+if((s.rooms||[]).includes('MONTH'))return rentLines(r,s,amt,total,before,names);
 const U=s.mode==='whole'?[names.whole[s.whole]].filter(Boolean):[...(s.rooms||[]).map(x=>names.room[x]||{name:'ห้อง '+x,price:0}),...(s.karaoke?[names.karaoke]:[])];
 const xb=(s.xbeds||[]).length;
 if(total>0&&!before&&Math.abs(amt-total)<.005&&n>0){
@@ -38,6 +39,18 @@ const full=total>0&&before+amt>=total-.005;
 const d=full&&!before?nm:full?nm+'ส่วนที่เหลือ':r.kind==='มัดจำ'?'มัดจำ'+nm:'ชำระบางส่วน '+nm;
 const each=U.length===1&&!xb&&n>0&&Number.isInteger(Math.round(amt*100)/n);
 return{head:'',L:[each?{d,q:n,u:'คืน',p:r2(amt/n),a:amt}:{d:d+(n>1?' ('+n+' คืน)':''),q:1,u:'รายการ',p:amt,a:amt}],sub:amt,disc:0,total:amt}}
+
+/** เช่ารายเดือน: ยอดแต่ละเดือน = ยอดรวม ÷ จำนวนเดือน เศษอยู่เดือนสุดท้าย (คิดแบบเดียวกับ rentPlan ใน index.html) จ่ายตรงเดือน = บอกเดือนที่ */
+const addMon=(s,k)=>{const [y,m,d]=parts(s),t=new Date(Date.UTC(y,m-1+k,1)),e=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate();return t.getUTCFullYear()+'-'+String(t.getUTCMonth()+1).padStart(2,'0')+'-'+String(Math.min(d,e)).padStart(2,'0')};
+const monthsOf=s=>{let n=1;while(n<36&&addMon(s.checkIn,n)<s.checkOut)n++;return n};
+function rentLines(r,s,amt,total,before,names){
+const n=monthsOf(s),per=Math.floor(total/n*100+1e-6)/100,nm=names.room[s.rooms[0]]?.name||'ห้องพัก',at=k=>k===n?total:r2(per*k);
+const a=[...Array(n).keys()].find(k=>Math.abs(at(k)-before)<.005),z=[...Array(n+1).keys()].find(k=>Math.abs(at(k)-before-amt)<.005);
+const one=(d,q)=>({head:'',L:[{d,q,u:q>1?'เดือน':'รายการ',p:r2(amt/q),a:amt}],sub:amt,disc:0,total:amt});
+if(r.kind==='มัดจำ')return one('มัดจำค่าเช่า'+nm+' รายเดือน',1);
+if(total>0&&a!==undefined&&z>a){const c=z-a,even=Number.isInteger(Math.round(amt*100)/c);
+return one('ค่าเช่า'+nm+' เดือนที่ '+(c>1?(a+1)+'–'+z:z)+'/'+n+'\n'+dateTh(addMon(s.checkIn,a))+' ถึง '+dateTh(addMon(s.checkIn,z)),even?c:1)}
+return one((total>0&&before+amt>=total-.005?'ค่าเช่า'+nm+' รายเดือน ส่วนที่เหลือ':'ชำระค่าเช่าบางส่วน '+nm+' รายเดือน'),1)}
 
 /** งานจัดเลี้ยง: จ่ายครั้งเดียวครบ = แจกแจงทุกรายการ ตรงกับงวด = บอกเลขงวด นอกนั้นบรรทัดเดียวตามยอดที่รับ */
 function eventLines(r,s,amt,total,before){
@@ -83,7 +96,7 @@ p.box(69,238,484,142);p.box(578,240,395,140);
 const cust=[];wrap(g,'ชื่อลูกค้า : '+(r.name||''),460,16.5).slice(0,2).forEach(t=>cust.push(t));
 const ad=wrap(g,'ที่อยู่ : '+(r.address||''),460,16.5).slice(0,3);cust.push(...ad,'เลขประจำตัวผู้เสียภาษี : '+(r.taxId||''),'เบอร์โทร : '+(r.phone||''));
 const gap=Math.min(23.2,118/cust.length);cust.forEach((t,i)=>T(t,82,270+i*gap,{s:Math.min(16.5,gap*.78),w:460}));
-T('เลขที่ : '+r.no,590,271,{s:16,b:1});T('วันที่ : '+dateTh(r.date),590,309,{s:15.5});T(s.ev?'วันที่จัดงาน : '+dateTh(s.date):'วันที่เข้าพัก : '+dateTh(s.checkIn)+(n>1?' ('+n+' คืน)':''),590,347,{s:15.5,w:370});
+T('เลขที่ : '+r.no,590,271,{s:16,b:1});T('วันที่ : '+dateTh(r.date),590,309,{s:15.5});T(s.ev?'วันที่จัดงาน : '+dateTh(s.date):(s.rooms||[]).includes('MONTH')?'วันเริ่มเช่า : '+dateTh(s.checkIn)+' ('+monthsOf(s)+' เดือน)':'วันที่เข้าพัก : '+dateTh(s.checkIn)+(n>1?' ('+n+' คืน)':''),590,347,{s:15.5,w:370});
 // ตาราง
 const X=[70,165,586,683,773,877,991],top=428,hh=56,bot=1049,rows=[];
 if(D.head)rows.push([null,D.head]);else rows.push([null,'']);
