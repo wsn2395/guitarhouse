@@ -45,7 +45,7 @@ main{max-width:640px;margin:auto;padding:16px 14px}
 .btn.p{background:var(--pri);color:var(--priInk);border-color:transparent}
 .btn.d{color:var(--out)}.btn:disabled{opacity:.5}
 .btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.it:focus-visible,nav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.big{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}.big .btn{min-height:58px}
+.big{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}.big .btn{min-height:58px;padding:8px 4px}
 .it{display:flex;gap:10px;align-items:center;padding:11px 2px;border:0;border-top:1px solid var(--line);cursor:pointer;color:inherit;width:100%;background:none;font:inherit;text-align:left}
 .it:first-of-type{border-top:0}
 .rm{font-family:Kanit;font-weight:600;background:var(--soft);border-radius:9px;min-width:48px;padding:6px;text-align:center;white-space:nowrap}
@@ -221,7 +221,7 @@ let r;try{r=LIVE?await gs('api',a,c,p||null):await DEMO.api(a,c,p)}catch(e){
 if(e.message===BADPIN&&CRED===c&&store.get('gh_cred')){closeSheet();logout();pick=c.name;render();const m='PIN นี้ใช้ไม่ได้แล้ว ใส่ PIN ใหม่เพื่อเข้าต่อ';toast(m);throw new Error(m)}throw e}
 if(CRED!==c||(!w&&g!==wok))return r; // ออกจากระบบไปแล้ว หรือมีการบันทึกที่ใหม่กว่าระหว่างรอ
 if(w)wok++;const old=S.me?JSON.stringify(snap()):'',ob=openB&&$('#sh').classList.contains('on')?deals().find(b=>b.id===openB):null;
-Object.assign(S,r);fresh=true;synced=Date.now();keep();if(Date.now()-ibAt>20000)loadInbox();if(JSON.stringify(snap())!==old)redraw();
+Object.assign(S,r);fresh=true;synced=Date.now();keep();if(Date.now()-ibAt>20000)loadInbox();if(JSON.stringify(snap())!==old)redraw();if(!w&&asked)setTimeout(openAsked);
 if(!w&&ob)reDetail(ob);if(w)drawSync();return r}
 /** หน้ารายละเอียดเปิดค้างอยู่ตอนข้อมูลใหม่มาถึง: ถ้ารายการเปลี่ยนให้วาดใหม่ ถ้าไม่เปลี่ยนอย่าทับสิ่งที่กำลังกรอก */
 function reDetail(ob){const nb=deals().find(b=>b.id===ob.id);if(JSON.stringify(nb)===JSON.stringify(ob))return;const same=nb&&JSON.stringify(noId(nb))===JSON.stringify(noId(ob));
@@ -229,7 +229,7 @@ if(same&&($('#pf')?.dataset.dirty||$('#sh button:disabled')))return;const y=$('#
 const errMsg=e=>e?.message||String(e);
 
 /* ---------- ปุ่มติดตั้งแอป ---------- */
-const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),AND=/Android/.test(UA),INLINE=/\bLine\//i.test(UA),INAPP=INLINE||/FBAN|FBAV|FB_IAB|Instagram|Messenger/.test(UA);
+const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),AND=/Android/.test(UA),INLINE=/\bLine\//i.test(UA),SAM=/SamsungBrowser/i.test(UA),INAPP=INLINE||/FBAN|FBAV|FB_IAB|Instagram|Messenger/.test(UA);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 let instEv=null;
@@ -239,6 +239,7 @@ if(mini){n.innerHTML='<button class="btn" id="ib" style="width:100%">ติด�
 n.innerHTML=`<div class="card"><div class="row"><img src="icon-192.png" alt=""><div class="grow"><h3>ติดตั้งแอปไว้บนหน้าจอ</h3><p class="mut" style="margin:4px 0 0">ครั้งต่อไปแตะไอคอนเข้าได้เลย</p></div><button class="btn" id="il" aria-label="ปิดการ์ดติดตั้ง">✕</button></div><button class="btn p" id="ib">ติดตั้งแอป</button></div>`;
 $('#ib').onclick=install;$('#il').onclick=()=>{store.set('gh_inst','later');drawInst()}}
 async function install(){
+if(SAM){openSheet(`<div class="row"><h2 class="grow">ติดตั้งแอปผ่าน Chrome</h2><button type="button" class="btn" data-x>ปิด</button></div><p>แอปที่ติดตั้งจาก Samsung Internet ส่ง PDF เข้า LINE ไม่ได้ กดปุ่มนี้เพื่อเปิดใน Chrome แล้วกดติดตั้งแอปจากหน้านั้น</p><button type="button" class="btn p" data-chrome style="width:100%;min-height:54px">เปิดใน Chrome</button>`);bindChrome('');return}
 if(instEv){const e=instEv;instEv=null;closeSheet();try{await e.prompt();const c=await e.userChoice;if(c.outcome==='accepted')instDone()}catch(x){instHelp()}return}
 const u=new URL(location.href);if(INLINE&&!u.searchParams.has('openExternalBrowser')){u.searchParams.set('openExternalBrowser','1');location.href=u.href;return}
 instHelp()}
@@ -579,6 +580,30 @@ const RCN={room:Object.fromEntries(ROOMS.map(r=>[r.id,{price:r.price,name:r.hous
 let artP=null;const rcArt=()=>artP=artP||gs('api','receiptArt',CRED,null).catch(e=>{artP=null;throw e});
 const rcSign=()=>store.get('gh_sign')!=='no',canFile=f=>{try{return !!navigator.canShare?.({files:[f]})}catch(e){return false}};
 function saveFile(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('บันทึกแล้ว ดูในโฟลเดอร์ดาวน์โหลด')}
+/* ส่ง PDF เข้า LINE ผลจากการลองบนมือถือจริง 30 ธ.ค. 2569
+   iPhone: ต้องมี title ไม่งั้นไม่มี LINE ให้เลือก (title ติดไปในแชต 1 บรรทัด) และห้ามให้แชร์จากหน้า blob: เพราะลิงก์จะติดไปด้วย
+   Samsung Internet: ส่ง PDF ไม่ได้ถึง canShare จะตอบ true จึงพาไปเปิดหน้าเดิมใน Chrome
+   Android อื่น: ถ้าส่งไม่ผ่าน ให้แตะอีกครั้งด้วยชื่อไฟล์อังกฤษและไม่ใส่ text ถ้ายังไม่ได้จึงดาวน์โหลด */
+const LINE_PDF='💬 ส่ง PDF เข้า LINE',LINE_IMG='🖼️ ส่งรูปเข้า LINE';let safeMode=false;
+const bindChrome=open=>$('#sh').querySelectorAll('[data-chrome]').forEach(x=>x.onclick=()=>toChrome(open));
+const toChrome=open=>{location.href='intent://'+location.host+location.pathname+(open?'?open='+encodeURIComponent(open):'')+'#Intent;scheme=https;package=com.android.chrome;end'};
+const samNote=()=>SAM?'<p class="mut" style="margin:0 0 14px">Samsung Internet ส่ง PDF เข้า LINE ไม่ได้ ปุ่มส่ง PDF จะพาไปเปิดหน้านี้ใน Chrome แนะนำให้<button type="button" class="btn" data-chrome style="width:100%;margin-top:8px">ติดตั้งแอปผ่าน Chrome</button></p>':'';
+/** ต้องเรียก navigator.share ทันทีที่แตะ ห้ามมี await ก่อนหน้า: th/en ชื่อไฟล์, open หน้าที่ให้ Chrome เปิดต่อ คืน true เมื่อส่งหรือดาวน์โหลดแล้ว */
+function sharePdf(btn,blob,th,en,msg,open){
+if(SAM){toChrome(open);return Promise.resolve(false)}
+const mk=n=>new File([blob],n,{type:'application/pdf'}),f=mk(safeMode?en:th),down=()=>{saveFile(mk(en));toast('ส่งจากปุ่มนี้ไม่ได้ ดาวน์โหลด PDF ให้แล้ว แนบใน LINE ได้จากโฟลเดอร์ดาวน์โหลด');return true};
+if(!canFile(f))return Promise.resolve(down());
+const d={files:[f]};if(IOS)d.title=msg;else if(!safeMode)d.text=msg;
+return navigator.share(d).then(()=>{btn.textContent=LINE_PDF;return true},e=>{
+if(e.name==='AbortError')return false;
+if(e.name==='InvalidStateError'){toast('หน้าส่งเปิดอยู่แล้ว ถ้าไม่เห็นให้ปิดแอปแล้วเปิดใหม่');return false} // แตะซ้ำ ไม่ใช่ส่งไม่ผ่าน
+if(IOS){toast('ส่งไม่ได้ ลองแตะอีกครั้ง');return false}
+if(!safeMode){safeMode=true;btn.textContent='💬 แตะอีกครั้งเพื่อส่ง';toast('แตะปุ่มอีกครั้งเพื่อส่ง');return false}
+btn.textContent=LINE_PDF;return down()})}
+/** มาจากปุ่มใน Samsung Internet: เปิดใบเดิมต่อให้ใน Chrome หลังได้ข้อมูลล่าสุด (ครั้งแรกต้องเข้าสู่ระบบก่อน) */
+let asked=new URLSearchParams(location.search).get('open')||'';
+function openAsked(){if(!asked||!S.me||S.me.pinNew||!hasRc())return;const [k,v]=[asked.slice(0,2),asked.slice(2)];asked='';history.replaceState(null,'',location.pathname+location.hash);
+if(k==='r:'&&S.receipts.some(r=>r.id===v))receiptSheet(v);else if(k==='b:'&&isAdmin()&&/^\d{4}-(0[1-9]|1[0-2])-[ab]$/.test(v))billSheet(v)}
 /** เรียกทันทีที่แตะ ไฟล์ต้องเสร็จก่อนแล้ว เบราว์เซอร์จึงยอมเปิดหน้าแชร์ */
 async function shareFile(f){if(!canFile(f)){saveFile(f);return true}try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return false;saveFile(f);return true}}
 // iPhone ไม่มีโฟลเดอร์ดาวน์โหลดสำหรับแอปบนหน้าจอ จึงเปิดหน้าแชร์ให้เลือก "บันทึกไปยังไฟล์"
@@ -598,7 +623,8 @@ const rcStale=(r,b)=>{const k=x=>b.date?JSON.stringify([x.title||'',x.date,x.pla
 function receiptSheet(id,bid){const r=S.receipts.find(x=>x.id===id);if(!r){closeSheet();return}const b=deals().find(x=>x.id===r.bookingId);
 openSheet(`<div class="row">${bid?'<button type="button" class="btn" id="rk">‹ กลับ</button>':''}<h2 class="grow">ใบเสร็จ ${esc(r.no)}</h2><button type="button" class="btn" data-x>ปิด</button></div>
 <div id="rci" style="margin:12px 0;min-height:200px;text-align:center"><span class="mut">กำลังทำใบเสร็จ…</span></div>
-<div class="big"><button type="button" class="btn p" id="rsh" disabled>แชร์เป็นรูป</button><button type="button" class="btn" id="rpd" disabled>บันทึก PDF</button></div>
+<div class="big" style="margin-bottom:10px"><button type="button" class="btn p" id="rln" disabled>${LINE_PDF}</button><button type="button" class="btn p" id="rsh" disabled>${LINE_IMG}</button></div>
+<button type="button" class="btn" id="rpd" style="width:100%;margin-bottom:14px" disabled>บันทึก PDF ลงเครื่อง</button>${samNote()}
 ${rcStale(r,b)?'<div class="warnbox">การจองนี้ถูกแก้หลังออกใบเสร็จ<button type="button" class="btn" id="rrf" style="width:100%;margin-top:8px">ใช้ข้อมูลและราคาล่าสุด</button></div>':''}
 <details class="card" id="rcd" style="margin-top:12px"><summary style="min-height:32px;cursor:pointer;font-weight:600">ใส่ชื่อบริษัท ที่อยู่ เลขผู้เสียภาษี</summary><form id="rcf2">
 <label for="rn">ชื่อลูกค้า *</label><input id="rn" list="rnl" required maxlength="160" autocomplete="off" value="${esc(r.name)}"><datalist id="rnl">${[...new Set(S.receipts.filter(x=>x.address||x.taxId).map(x=>x.name))].map(n=>`<option>${esc(n)}</option>`).join('')}</datalist>
@@ -607,11 +633,11 @@ ${rcStale(r,b)?'<div class="warnbox">การจองนี้ถูกแก�
 <button class="btn p" id="rsv" style="width:100%;margin-top:12px">บันทึก</button></form></details>
 <label class="ck"><input type="checkbox" id="rsg" ${rcSign()?'checked':''}> ใส่ลายเซ็นและตรา</label>`);
 if(bid)$('#rk').onclick=()=>detail(bid);
-const im=$('#rci'),sh=$('#rsh'),pd=$('#rpd');let run=0;
-const make=async()=>{const me=++run;sh.disabled=pd.disabled=true;try{const [art]=await Promise.all([rcArt(),GHReceipt.fonts()]);if(!im.isConnected||me!==run)return;
+const im=$('#rci'),sh=$('#rsh'),pd=$('#rpd'),ln=$('#rln');let run=0;bindChrome('r:'+r.id);
+const make=async()=>{const me=++run;ln.disabled=sh.disabled=pd.disabled=true;try{const [art]=await Promise.all([rcArt(),GHReceipt.fonts()]);if(!im.isConnected||me!==run)return;
 const j=await GHReceipt.jpg(GHReceipt.draw(r,RCN,art,{sign:rcSign()})),p=await GHReceipt.pdf([j]);if(!im.isConnected||me!==run)return;
 const nm='receipt-'+r.no,fj=new File([j],nm+'.jpg',{type:'image/jpeg'}),fp=new File([p],nm+'.pdf',{type:'application/pdf'}),u=await new Promise((ok,no)=>{const x=new FileReader();x.onload=()=>ok(x.result);x.onerror=no;x.readAsDataURL(j)});if(!im.isConnected||me!==run)return;
-im.innerHTML=`<img alt="ใบเสร็จ ${esc(r.no)}" style="width:100%;border:1px solid var(--line);border-radius:8px">`;im.firstChild.src=u;sh.disabled=pd.disabled=false;sh.onclick=()=>shareFile(fj);pd.onclick=()=>keepFile(fp)
+im.innerHTML=`<img alt="ใบเสร็จ ${esc(r.no)}" style="width:100%;border:1px solid var(--line);border-radius:8px">`;im.firstChild.src=u;ln.disabled=sh.disabled=pd.disabled=false;ln.onclick=()=>sharePdf(ln,p,'ใบเสร็จ-'+r.no+'.pdf',nm+'.pdf','ใบเสร็จ '+r.no+' Guitar House @Banhip','r:'+r.id);sh.onclick=()=>shareFile(fj);pd.onclick=()=>keepFile(fp)
 }catch(e){if(im.isConnected&&me===run){im.innerHTML=`<p>${esc(errMsg(e))}</p><button type="button" class="btn">ลองใหม่</button>`;im.querySelector('button').onclick=make}}};make();
 $('#rsg').onchange=e=>{store.set('gh_sign',e.target.checked?'yes':'no');make()};
 const go=async(btn,p)=>{busyBtn(btn,'กำลังบันทึก…');try{await api('saveReceipt',{id:r.id,...p});if(im.isConnected)receiptSheet(id,bid)}catch(e){toast(errMsg(e));busyBtn(btn)}};
@@ -634,11 +660,11 @@ openSheet(`<div class="row"><h2 class="grow">รวมใบเสร็จส�
 ${open?'<div class="warnbox">รอบนี้ยังไม่จบ อาจมีใบเสร็จเพิ่ม</div>':''}
 ${D.miss.length?`<div class="warnbox">รับเงินแล้วแต่ยังไม่มีใบเสร็จ ${D.miss.length} รายการ<br>${D.miss.map(p=>esc(p.b.name)+' '+baht(num(p.amount))).join(', ')}<button type="button" class="btn" id="bi" style="width:100%;margin-top:8px">ออกใบเสร็จให้ครบ</button><span class="mut">ถ้าเคยเขียนใบให้ลูกค้าเองแล้ว จะกลายเป็นออกซ้ำ</span></div>`:''}
 <p style="margin:12px 0"><b>${D.ok.length} ใบ รวม ${baht(sum)} บาท</b></p>
-${D.ok.length?'<div class="big"><button type="button" class="btn p" id="bs" disabled>กำลังรวม…</button><button type="button" class="btn" id="bd" disabled>บันทึก PDF</button></div>':''}
+${D.ok.length?'<div class="big"><button type="button" class="btn p" id="bs" disabled>กำลังรวม…</button><button type="button" class="btn" id="bd" disabled>บันทึก PDF</button></div>'+samNote():''}
 <div class="card">${D.R.length?D.R.map(r=>`<button type="button" class="it" data-br="${esc(r.id)}" ${r.status===VOID?'disabled':''}><span class="grow"><b>${esc(r.no)}</b> ${esc(r.name)}<br><span class="mut">${thD(r.date)} · ${esc(r.kind)}</span></span>${r.status===VOID?'<span class="tag cx">ยกเลิก</span>':`<span class="amt in">${baht(num(r.amount))}</span>`}</button>`).join(''):'<div class="empty">ไม่มีใบเสร็จในรอบนี้</div>'}</div>`);
 $('#bp').onclick=()=>billSheet(h.prev);$('#bn').onclick=()=>billSheet(h.next);$('#sh').querySelectorAll('[data-br]').forEach(x=>x.onclick=()=>receiptSheet(x.dataset.br));
 const bi=$('#bi');if(bi)bi.onclick=async()=>{busyBtn(bi,'กำลังออกใบเสร็จ…');try{await api('issueReceipts',{ids:D.miss.map(p=>p.id)});if(bi.isConnected)billSheet(k)}catch(e){toast(errMsg(e));busyBtn(bi)}};
-const bs=$('#bs'),bd=$('#bd');if(!bs)return;
+const bs=$('#bs'),bd=$('#bd');if(!bs)return;bindChrome('b:'+k);
 (async()=>{try{const [art]=await Promise.all([rcArt(),GHReceipt.fonts()]),J=[];
 const by={};for(const r of D.ok){const m=D.how[r.paymentId]||'ไม่ระบุ';by[m]=(by[m]||0)+num(r.amount)}const rt=D.ref.reduce((s,p)=>s+num(p.amount),0),notes=[];
 if(D.miss.length)notes.push(`มีการรับเงิน ${D.miss.length} รายการในรอบนี้ที่ยังไม่มีใบเสร็จ จึงไม่อยู่ในชุดนี้`);if(rt)notes.push(`มีการคืนเงินลูกค้า ${D.ref.length} รายการ รวม ${baht(rt)} บาท ไม่ได้หักจากยอดรวมด้านบน`);if(open)notes.push('ทำก่อนจบรอบ อาจมีใบเสร็จเพิ่ม');
@@ -646,7 +672,7 @@ const C=GHReceipt.cover('รอบ '+h.label,D.R.map(r=>({no:r.no,date:thD(r.dat
 for(const c of C)J.push(await GHReceipt.jpg(c,.85));
 for(const r of D.ok){if(!bs.isConnected)return;bs.textContent=`กำลังรวม ${J.length-C.length+1}/${D.ok.length}…`;J.push(await GHReceipt.jpg(GHReceipt.draw(r,RCN,art,{sign:rcSign()}),.85));await new Promise(ok=>setTimeout(ok))}
 const f=new File([await GHReceipt.pdf(J)],`receipts-${h.from}-to-${h.to}.pdf`,{type:'application/pdf'});if(!bs.isConnected)return;
-const done=ok=>{if(ok&&!open&&k===lastHalf().k){store.set('gh_bill',k);if(S.tab==='home')render()}};bs.textContent='ส่ง PDF ให้บัญชี';bs.disabled=bd.disabled=false;bs.onclick=()=>shareFile(f).then(done);bd.onclick=()=>keepFile(f).then(done)
+const done=ok=>{if(ok&&!open&&k===lastHalf().k){store.set('gh_bill',k);if(S.tab==='home')render()}};bs.textContent=LINE_PDF;bs.disabled=bd.disabled=false;bs.onclick=()=>sharePdf(bs,f,`รวมใบเสร็จ-${h.from}-ถึง-${h.to}.pdf`,f.name,'รวมใบเสร็จ '+h.label+' Guitar House @Banhip','b:'+k).then(done);bd.onclick=()=>keepFile(f).then(done)
 }catch(e){if(bs.isConnected){bs.textContent='ลองใหม่';bs.disabled=false;bs.onclick=()=>billSheet(k);toast(errMsg(e))}}})()}
 /** รายการรับเงินและฟอร์มรับเงิน ใช้ทั้งการจองห้องและงานจัดเลี้ยง: kinds ประเภทที่เลือกได้, kind และ amt คือค่าที่ใส่ไว้ให้ */
 function payBlock(b,kinds,kind,amt){const pays=b.payments||[];return `<h3>การชำระเงิน</h3>${pays.length?pays.map(x=>`<div class="it" style="cursor:default"><span class="grow"><b>${esc(x.kind)}</b><br><span class="mut">${thD(x.date)} · ${esc(x.method)} · ${esc(x.by)}</span> ${slipLink(x.slipUrl)}${hasRc()&&x.kind!==REF?`<br><button type="button" class="btn ${rcOf(x.id)?'p':''}" style="min-height:40px;margin-top:6px" data-rc="${esc(x.id)}">${rcOf(x.id)?'ใบเสร็จ '+esc(rcOf(x.id).no):'ออกใบเสร็จ'}</button>`:''}</span><span class="amt ${x.kind===REF?'out':'in'}">${x.kind===REF?'−':'+'}${baht(num(x.amount))}</span>${isAdmin()?`<button class="btn d" style="min-height:36px;padding:2px 8px" data-dp="${esc(x.id)}">ลบ</button>`:''}</div>`).join(''):'<div class="empty">ยังไม่มีการชำระ</div>'}
