@@ -93,6 +93,8 @@ nav a{font-size:11px}
 .st{list-style:none;margin:14px 0 0;padding:0}.st li{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.st li>b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--pri);color:var(--priInk);display:grid;place-items:center;font-family:Kanit}
 .pic{display:flex;align-items:center;gap:12px;margin-top:8px;background:var(--soft);border-radius:12px;padding:10px 14px;font-weight:600}.pic svg{width:26px;height:26px;flex:none}.pic .sp{margin-left:auto}
 a{color:var(--pri)}
+.qrc{width:min(100%,max(280px,(100dvh - var(--hh,92px) - 282px - env(safe-area-inset-bottom))*.68));margin:12px auto 14px;padding:7px;border-radius:26px;background:var(--acc);box-shadow:0 0 0 3px #fff,0 10px 26px #0004;color:#222;text-align:center}.qrc img,.qrc p{display:block;width:100%;height:auto;margin:0;border-radius:19px;background:#fff}.qrc p{padding:70px 14px}.qrc .btn{margin-top:12px}
+body[data-tab=qr] :is(#inst,#sync){display:none}
 #th{flex:none;width:44px;height:44px;margin:-4px -6px -4px auto;border:0;border-radius:50%;background:none;color:var(--hdInk);display:grid;place-items:center;cursor:pointer}#th svg{width:26px;height:26px}#role:not([hidden])+#th{margin-left:-6px}#th:focus-visible,.role:focus-visible,.pl:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media(max-width:359px){.hd{gap:8px}.hd h1{font-size:18px}.hd small{font-size:11px}.role{flex:none;font-size:12px;padding:6px 9px}}
 .pls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
@@ -317,11 +319,11 @@ $('#th').onclick=themeSheet;
 /* ---------- views ---------- */
 const IC={cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 18h2"/>',home:'<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/>',bookings:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',money:'<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',summary:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'};
 function tabs(){const t=[['home','หน้าแรก'],['cal','ปฏิทิน'],['bookings','การจอง'],['money','รายรับ-จ่าย']];if(isAdmin())t.push(['summary','สรุปเดือน']);return t}
-function renderNav(){$('#nav').innerHTML=S.me&&!S.me.pinNew?tabs().map(([k,l])=>`<a href="#${k}" class="${S.tab===k?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${IC[k]}</svg>${l}</a>`).join(''):'';
+function renderNav(){$('#nav').innerHTML=S.me&&!S.me.pinNew?tabs().map(([k,l])=>`<a href="#${k}" class="${S.tab===k||S.tab==='qr'&&k==='home'?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${IC[k]}</svg>${l}</a>`).join(''):'';
 const r=$('#role');r.hidden=!S.me;if(S.me)r.textContent=S.me.name+' · '+(isAdmin()?'ผู้ดูแล':'พนักงาน')}
-function route(){const h=location.hash.slice(1);S.tab=tabs().some(t=>t[0]===h)?h:'home';render()}
+function route(){const h=location.hash.slice(1);S.tab=h==='qr'||tabs().some(t=>t[0]===h)?h:'home';render()}
 addEventListener('hashchange',route);
-function render(){renderNav();drawInst();if(!S.me){$('#main').innerHTML=vLogin();bindLogin();return}if(S.me.pinNew){if(!$('#main #np')){$('#main').innerHTML=vFirstPin();bindPin()}return}if(!tabs().some(t=>t[0]===S.tab))S.tab='home';$('#main').innerHTML={home:vHome,cal:vCal,bookings:vBookings,money:vMoney,summary:vSummary}[S.tab]();bindView()}
+function render(){renderNav();drawInst();if(!S.me){$('#main').innerHTML=vLogin();bindLogin();return}if(S.me.pinNew){if(!$('#main #np')){$('#main').innerHTML=vFirstPin();bindPin()}return}if(S.tab!=='qr'&&!tabs().some(t=>t[0]===S.tab))S.tab='home';document.body.dataset.tab=S.tab;$('#main').innerHTML={home:vHome,qr:vQr,cal:vCal,bookings:vBookings,money:vMoney,summary:vSummary}[S.tab]();bindView()}
 function bRow(b){const p=paid(b),t=num(b.total),o=owe(b),due=b.status!==CX&&t>0&&o>0;return `<button class="it" data-b="${esc(b.id)}"><span class="rm">${esc(rmShort(b))}</span><span class="grow"><b>${esc(b.name)}</b><br><span class="mut">${esc(roomsLabel(b))}<br>${thD(b.checkIn)} → ${thD(b.checkOut)} · ${stayLen(b)}</span></span><span style="text-align:right"><span class="tag ${STC[b.status]||''}">${esc(b.status)}</span><br><span class="mut">${t?(due?'ค้าง '+baht(o):p<t&&b.status!==CX?'ไม่มียอดค้าง':'ชำระครบ'):(p?'รับแล้ว '+baht(p):'ยังไม่รับเงิน')}</span></span></button>`}
 const list=(a,e)=>a.length?a.map(bRow).join(''):`<div class="empty">${e}</div>`;
 let pick='';
@@ -389,6 +391,7 @@ ${hasEv()?'<div class="big"><button class="btn p" id="nb">+ จองห้อ�
 function vHome(){const d=today(),A=S.bookings.filter(b=>b.status!==CX);
 const ci=A.filter(b=>b.checkIn===d&&b.status===BK),co=A.filter(b=>b.checkOut<=d&&b.status===IN),stay=A.filter(b=>b.status===IN),up=A.filter(b=>b.status===BK&&b.checkIn>d&&b.checkIn<=addDays(d,7)).sort((a,b)=>a.checkIn<b.checkIn?-1:1),late=A.filter(b=>b.status===BK&&b.checkIn<d),nodep=A.filter(b=>b.status===BK&&paid(b)<num(b.depositDue||0)/1||b.status===BK&&paid(b)<=0);
 return `<p class="mut" style="margin:0 0 10px">วันนี้ ${thD(d)} · สวัสดีคุณ${esc(S.me.name)}</p>
+<a class="btn p" id="qrb" href="#qr" style="width:100%;min-height:58px;margin-bottom:10px">${QR_IC}แสดง QR รับเงิน</a>
 <div id="ibx"></div>
 <button class="btn" id="lnb" style="width:100%;min-height:54px;margin-bottom:14px">วางข้อความจาก LINE</button>
 ${alerts()}
@@ -692,6 +695,23 @@ function openAsked(){if(!asked||!S.me||S.me.pinNew||!hasRc())return;const [k,v]=
 if(k==='r:'&&S.receipts.some(r=>r.id===v))receiptSheet(v);else if(k==='w:'&&GHWht?.on()&&/^\d{4}-(0[1-9]|1[0-2])$/.test(v))GHWht.open(v);else if(k==='b:'&&isAdmin()&&/^\d{4}-(0[1-9]|1[0-2])-[ab]$/.test(v))billSheet(v)}
 /** เรียกทันทีที่แตะ ไฟล์ต้องเสร็จก่อนแล้ว เบราว์เซอร์จึงยอมเปิดหน้าแชร์ */
 async function shareFile(f){if(!canFile(f)){saveFile(f);return true}try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return false;saveFile(f);return true}}
+/* QR รับเงิน: การ์ดจากรูปของธนาคาร ตัดแค่พื้นเขียวรอบการ์ดออก ห้ามย่อหรือเปลี่ยนสี ถ้าเปลี่ยนรูปให้ใช้ชื่อไฟล์ใหม่ ไม่งั้นเครื่องเดิมอาจยังแสดงรูปเก่าที่เก็บไว้ */
+const PAY_QR='pay-qr-1.jpg';
+const QR_IC='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-right:8px"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM19 14v1M14 19v1"/></svg>';
+let qrF=null;
+/** โหลดรูปไว้ก่อนแตะส่ง เบราว์เซอร์จึงยอมเปิดหน้าแชร์ */
+const qrFile=()=>qrF=qrF||fetch(PAY_QR).then(r=>{if(!r.ok)throw new Error('โหลดรูป QR ไม่ได้');return r.blob()}).then(b=>new File([b],'GuitarHouse-QR.'+PAY_QR.split('.').pop(),{type:b.type})).catch(e=>{qrF=null;throw e});
+/* หน้า QR เป็นหน้าเต็ม ฉากและสีจึงมาจากธีมที่เลือกอยู่เอง กรอบใช้ตัวแปรสีของธีม แต่การ์ด QR คงสีจริงเพื่อให้สแกนง่าย */
+let qrU='';
+// ความสูงแถบหัวต่างกันในแต่ละธีม ใช้ย่อการ์ดให้ปุ่มด้านล่างไม่ถูกแถบเมนูบัง
+if(window.ResizeObserver)new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',$('header').offsetHeight+'px')).observe($('header'));
+const qrImg=()=>`<img src="${qrU}" alt="QR รับเงิน บจก. กีต้าร์ เฮาส์" width="1554" height="2278">`;
+const vQr=()=>`<div class="row"><a class="btn" href="#home">‹ กลับ</a><h2 class="grow">สแกนเพื่อจ่ายเงิน</h2></div>
+<div class="qrc" id="qri">${qrU?qrImg():'<p>กำลังโหลด QR…</p>'}</div>
+<div class="big" style="margin-bottom:0"><button type="button" class="btn p" id="qrl" disabled>💬 ส่ง QR เข้า LINE</button><button type="button" class="btn" id="qrd" disabled>บันทึกรูป</button></div>`;
+function bindQr(){const im=$('#qri'),load=()=>qrFile().then(f=>{qrU=qrU||URL.createObjectURL(f);if(!im.isConnected)return;if(!im.querySelector('img'))im.innerHTML=qrImg();
+for(const [id,go] of [['#qrl',shareFile],['#qrd',keepFile]]){const b=$(id);b.disabled=false;b.onclick=()=>go(f)}
+},()=>{if(!im.isConnected)return;im.innerHTML='<p>โหลดรูป QR ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่<br><button type="button" class="btn">ลองใหม่</button></p>';im.querySelector('button').onclick=load});load()}
 // iPhone ไม่มีโฟลเดอร์ดาวน์โหลดสำหรับแอปบนหน้าจอ จึงเปิดหน้าแชร์ให้เลือก "บันทึกไปยังไฟล์"
 const keepFile=f=>IOS&&canFile(f)?shareFile(f):(saveFile(f),Promise.resolve(true));
 async function openReceipt(pid,bid){try{await sure();if(!rcOf(pid))await api('issueReceipts',{ids:[pid]});const r=rcOf(pid);if(!r)throw new Error('ไม่พบการรับเงินนี้');receiptSheet(r.id,bid)}catch(e){toast(errMsg(e))}}
@@ -862,6 +882,7 @@ m.querySelectorAll('[data-al]').forEach(x=>x.ontoggle=()=>{(S.alOpen=S.alOpen||{
 if(S.tab==='summary'&&GHStats){GHStats.bind(m,render,()=>{S.statErr='';loadStats();render()});if(!S.statErr)loadStats()}
 drawInbox();GHWht?.bind(m);
 m.querySelectorAll('[data-bill]').forEach(x=>x.onclick=async()=>{busyBtn(x,'กำลังเปิด…');try{await sure();billSheet(x.dataset.bill)}catch(e){toast(errMsg(e))}busyBtn(x)});
+if(S.tab==='qr')bindQr();else if(S.tab==='home')qrFile().catch(()=>{}); // โหลดรูปไว้ล่วงหน้า กดแล้วขึ้นทันที
 m.querySelectorAll('#lnb').forEach(x=>x.onclick=()=>pasteForm(''));
 m.querySelectorAll('#nb').forEach(x=>x.onclick=()=>bookingForm(S.tab==='cal'?{checkIn:S.cd,checkOut:addDays(S.cd,1)}:undefined,true));
 m.querySelectorAll('#nv').forEach(x=>x.onclick=()=>GHEvents.form(S.tab==='cal'?{date:S.cd}:undefined));
