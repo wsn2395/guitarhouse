@@ -1,7 +1,7 @@
 /* ใบเสร็จรับเงิน: วาดหน้า A4 ลง canvas แล้วทำเป็นรูปหรือ PDF ในเครื่องผู้ใช้
    หัวบริษัท ลายเซ็น และตราไม่อยู่ในไฟล์นี้ ได้มาจากหลังบ้านหลังเข้าสู่ระบบ (art) */
 window.GHReceipt=(()=>{
-const A4={200:[1654,2339],300:[2480,3508]}; // จำนวนจุดของ A4 พิกัดในไฟล์นี้อิงใบตัวอย่างกว้าง 1076
+const W=3308,H=4678,K=W/1076; // A4 ที่ 400 dpi (15.5 ล้านจุด iPhone รุ่นเก่ารับได้ไม่เกิน 16.7 ล้าน) พิกัดในไฟล์นี้อิงใบตัวอย่างกว้าง 1076
 const FONT='"IBM Plex Sans Thai Looped","IBM Plex Sans Thai",sans-serif',NAVY='#234672',TAN='#bd9872',GRID='#c9c9c9',STAMP='#3f0a97';
 const MONTH=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const DAY=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
@@ -76,8 +76,8 @@ function wide(font,t){t=String(t);if(!t)return 0;if(!ruler||!ruler.isConnected){
 ruler.style.font=font;ruler.textContent=t;return ruler.getBoundingClientRect().width}
 /** เส้นที่มีแต่จุดกับเส้นตรง (M L Z) แปลงลง PDF ได้ตรง ๆ จึงคมทุกระดับการซูม */
 const isPoly=a=>/^[MLZ\d .-]+$/.test(a.d);
-/** dpi = ความละเอียดรูป, vec = ไม่วาดโลโก้ ตรา ลายเซ็นลงรูป เพราะ pdf() จะวางเป็นเส้นให้เอง (ใช้กับหน้าที่ออกเป็น PDF อย่างเดียว) */
-function page(dpi,vec){const [W,H]=A4[dpi],K=W/1076,c=document.createElement('canvas'),cv=c;c.marks=[];c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.scale(K,K);
+/** vec = ไม่วาดโลโก้ ตรา ลายเซ็นลงรูป เพราะ pdf() จะวางเป็นเส้นให้เอง (ใช้กับหน้าที่ออกเป็น PDF อย่างเดียว) */
+function page(vec){const c=document.createElement('canvas'),cv=c;c.marks=[];c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.scale(K,K);
 const T=(t,x,y,o={})=>{g.font=(o.i?'italic ':'')+(o.b?700:400)+' '+(o.s||16)+'px '+FONT;g.fillStyle=o.c||'#111';g.textAlign='left';g.textBaseline='alphabetic';let s=o.s||16;
 if(o.w)while(wide(g.font,t)>o.w&&s>8){s-=.5;g.font=(o.i?'italic ':'')+(o.b?700:400)+' '+s+'px '+FONT}
 // จัดกลางหรือชิดขวาเอง แล้ววาดชิดซ้ายเสมอ
@@ -103,9 +103,9 @@ function fit(lay,size,high,gap){for(let z=size;;z-=.5){const L=lay(z);if(L.lengt
 function header(p,art,title){p.shape(art.logo,55,70,195,'#000');(art.head||[]).forEach((t,i)=>p.T(t,270,146+i*18.7,{s:14}));p.T(title,802,164,{s:32,b:1,c:NAVY,a:'center',w:300});p.dots(993,83,3,7,17,19.7,5)}
 function tick(p){p.dots(35,1418,12,3,23.6,23.7,7)}
 
-/** r = แถวใบเสร็จ, o.sign = ใส่ลายเซ็นและตรา, o.vec = ทำลง PDF รวมหลายใบ (รูป 200 dpi ไฟล์ไม่ใหญ่) นอกนั้น 300 dpi */
+/** r = แถวใบเสร็จ, o.sign = ใส่ลายเซ็นและตรา, o.vec = ใบนี้ออกเป็น PDF อย่างเดียว */
 function draw(r,names,art,o={}){
-const p=page(o.vec?200:300,o.vec),{g,T,line}=p,D=lines(r,names),s=r.snap||{},n=nightsOf(s);header(p,art,'ใบเสร็จรับเงิน');
+const p=page(o.vec),{g,T,line}=p,D=lines(r,names),s=r.snap||{},n=nightsOf(s);header(p,art,'ใบเสร็จรับเงิน');
 p.box(69,238,484,142);p.box(578,240,395,140);
 const cu=fit(z=>['ชื่อลูกค้า : '+(r.name||''),'ที่อยู่ : '+(r.address||''),'เลขประจำตัวผู้เสียภาษี : '+(r.taxId||''),'เบอร์โทร : '+(r.phone||'')].flatMap(t=>wrap(g,t,460,z)),16.5,118,1.28);
 const gap=Math.min(23.2,118/cu.L.length);cu.L.forEach((t,i)=>T(t,82,270+i*gap,{s:cu.z}));
@@ -131,21 +131,22 @@ tick(p);
 if(r.status==='ยกเลิก'){g.save();g.translate(538,760);g.rotate(-.5);g.globalAlpha=.25;T('ยกเลิก',0,60,{s:190,b:1,c:'#c00',a:'center'});g.restore()}
 return p.c}
 
-/** หน้าปกรวมบิล: rows [{no,date,name,desc,method,amount,void}], notes ข้อความใต้ตาราง ข้อความยาวขึ้นบรรทัดใหม่ในช่อง คืน canvas หลายหน้าถ้ารายการเยอะ */
-function cover(title,rows,sums,notes,art){
+/** หน้าปกรวมบิล: rows [{no,date,name,desc,method,amount,void}], notes ข้อความใต้ตาราง ข้อความยาวขึ้นบรรทัดใหม่ในช่อง คืน canvas ทีละหน้า ต้องใช้ให้เสร็จก่อนขอหน้าถัดไป (หน้าละราว 62 MB) */
+function* cover(title,rows,sums,notes,art){
 const X=[70,170,262,464,735,893,991],A=['left','left','left','left','left','right'],TOP=317,BOT=1440,LH=19,S=13.5,P=[];
-let p=page(200,1);const g=p.g,R=rows.map(r=>{const c=[r.no,r.date,r.name,r.desc,r.void?'ยกเลิก':r.method,r.void?'-':money(r.amount)].map((t,j)=>wrap(g,t||'',X[j+1]-X[j]-12,S));return{r,c,h:Math.max(...c.map(x=>x.length))*LH+8}});
+let p=page(1);const g=p.g,R=rows.map(r=>{const c=[r.no,r.date,r.name,r.desc,r.void?'ยกเลิก':r.method,r.void?'-':money(r.amount)].map((t,j)=>wrap(g,t||'',X[j+1]-X[j]-12,S));return{r,c,h:Math.max(...c.map(x=>x.length))*LH+8}});
 const N=notes.flatMap(t=>wrap(g,t,921,13)),foot=34+28+22*(sums.length-1)+20*N.length;
 let y=TOP,pg=[];for(const x of R){if(pg.length&&y+x.h>BOT){P.push(pg);pg=[];y=TOP}pg.push(x);y+=x.h}
 P.push(pg);if(pg.length&&y+foot>BOT)P.push([]);
-return P.map((L,k)=>{if(k)p=page(200,1);const{T,line}=p;header(p,art,'สรุปใบเสร็จรับเงิน');T(title,70,262,{s:21,b:1,c:NAVY});T('หน้า '+(k+1)+'/'+P.length,991,262,{s:14,a:'right'});let y=TOP;
+for(const[k,L]of P.entries()){if(k)p=page(1);const{T,line}=p;header(p,art,'สรุปใบเสร็จรับเงิน');T(title,70,262,{s:21,b:1,c:NAVY});T('หน้า '+(k+1)+'/'+P.length,991,262,{s:14,a:'right'});let y=TOP;
 if(L.length||!k){p.g.fillStyle=NAVY;p.g.fillRect(70,285,921,32);['เลขที่','วันที่','ลูกค้า','รายการ','ช่องทาง','จำนวนเงิน'].forEach((t,i)=>T(t,A[i]==='right'?985:X[i]+6,307,{s:14,b:1,c:'#fff',a:A[i]}))}
 for(const{r,c,h}of L){c.forEach((v,j)=>v.forEach((t,i)=>T(t,A[j]==='right'?985:X[j]+6,y+19+i*LH,{s:S,c:r.void?'#999':'#111',a:A[j]})));y+=h;line(70,y,991,y,GRID,1)}
 if(k===P.length-1){y+=34;sums.forEach(([a,b],i)=>{T(a,860,y,{s:i?14:17,b:!i,a:'right'});T(b,985,y,{s:i?14:17,b:!i,a:'right'});y+=i?22:28});N.forEach(t=>{T(t,70,y,{s:13,c:'#555'});y+=20})}
-return p.c})}
+yield p.c}}
 
 /* ---------- ไฟล์ ---------- */
-const jpg=(c,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(Object.assign(b,{px:[c.width,c.height],marks:c.marks||[]})):no(new Error('สร้างรูปไม่สำเร็จ')),'image/jpeg',q||.92));
+/** ทำ JPEG แล้วคืนหน่วยความจำของ canvas ทันที กันมือถือเต็มตอนรวมหลายใบ canvas ที่ส่งเข้ามาใช้ต่อไม่ได้ */
+const jpg=(c,q)=>new Promise((ok,no)=>{const px=[c.width,c.height],marks=c.marks||[];c.toBlob(b=>{c.width=c.height=0;b?ok(Object.assign(b,{px,marks})):no(new Error('สร้างรูปไม่สำเร็จ'))},'image/jpeg',q||.92)});
 /** PDF A4 จากรูปที่ได้จาก jpg() หน้าละรูป โลโก้ ตรา และลายเซ็นวางทับเป็นเส้น ไม่ใช่รูป เก็บครั้งเดียวใช้ทุกหน้า */
 async function pdf(blobs){const enc=new TextEncoder(),out=[],off=[];let len=0;const put=x=>{const b=typeof x==='string'?enc.encode(x):x;out.push(b);len+=b.length};const obj=(i,x)=>{off[i]=len;put(i+' 0 obj\n'+x+'\nendobj\n')};
 const n=blobs.length,A=[...new Set(blobs.flatMap(b=>b.marks.map(m=>m.a)))],F0=3+n*3,res=A.length?'/XObject<</I @ 0 R'+A.map((_,i)=>`/F${i} ${F0+i} 0 R`).join('')+'>>':'/XObject<</I @ 0 R>>',k=595.28/1076,f=v=>+v.toFixed(4);
