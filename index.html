@@ -690,17 +690,19 @@ if(L.length===1)return open(x,L[0]);
 openSheet(`<div class="row"><button type="button" class="btn" id="rtk">‹ กลับ</button><h2 class="grow">เลือกใบที่จะเปิด</h2><button type="button" class="btn" data-x>ปิด</button></div><div class="card" style="margin-top:12px">${L.map((p,i)=>`<div class="it" style="cursor:default"><span class="grow"><b>${esc(p.kind)}</b><br><span class="mut">${thD(p.date)} · ${baht(num(p.amount))}${rcOf(p.id)?' · '+esc(rcOf(p.id).no):''}</span></span><button type="button" class="btn p" data-rt="${i}">${rcName(p)}</button></div>`).join('')}</div>`);
 $('#rtk').onclick=again;$('#sh').querySelectorAll('[data-rt]').forEach(y=>y.onclick=()=>open(y,L[+y.dataset.rt]))}
 const rcStale=(r,b)=>{const k=x=>b.date?JSON.stringify([x.title||'',x.date,x.places||[],x.items||[],x.plan||[],num(x.total)]):[x.checkIn,x.checkOut,x.mode,(x.rooms||[]).join(),x.whole||'',!!x.karaoke,(x.xbeds||[]).join(),num(x.xbCharge),num(x.discount),num(x.total)].join('|');return b&&k(b)!==k(r.snap||{})};
-function receiptSheet(id,bid){const r=S.receipts.find(x=>x.id===id);if(!r){closeSheet();return}const b=deals().find(x=>x.id===r.bookingId);
+function receiptSheet(id,bid){const r=S.receipts.find(x=>x.id===id);if(!r){closeSheet();return}const b=deals().find(x=>x.id===r.bookingId),sib=S.receipts.filter(x=>x.bookingId===r.bookingId&&x.id!==r.id&&x.status!==VOID);
 openSheet(`<div class="row">${bid?'<button type="button" class="btn" id="rk">‹ กลับ</button>':''}<h2 class="grow">ใบเสร็จ ${esc(r.no)}</h2><button type="button" class="btn" data-x>ปิด</button></div>
 <div id="rci" style="margin:12px 0;min-height:200px;text-align:center"><span class="mut">กำลังทำใบเสร็จ…</span></div>
+<details class="card" id="rcd" style="margin:0 0 12px"><summary class="btn" style="display:flex;align-items:center;justify-content:center;list-style:none;cursor:pointer">${r.address||r.taxId?'แก้ที่อยู่ / เลขผู้เสียภาษีของลูกค้า':'+ ใส่ที่อยู่ / เลขผู้เสียภาษีของลูกค้า'}</summary><form id="rcf2">
+<p class="mut" style="margin:10px 0 0">สำหรับลูกค้าที่เอาใบเสร็จไปเบิก เลขที่และยอดเงินในใบไม่เปลี่ยน</p>
+<label for="rn">ชื่อลูกค้าหรือบริษัท *</label><input id="rn" list="rnl" required maxlength="160" autocomplete="off" value="${esc(r.name)}"><datalist id="rnl">${[...new Set(S.receipts.filter(x=>x.address||x.taxId).map(x=>x.name))].map(n=>`<option>${esc(n)}</option>`).join('')}</datalist>
+<label for="ra">ที่อยู่</label><textarea id="ra" maxlength="300">${esc(r.address)}</textarea>
+<label for="rt">เลขประจำตัวผู้เสียภาษี (13 หลัก)</label><input id="rt" inputmode="numeric" maxlength="20" value="${esc(r.taxId)}"><label for="rp">เบอร์โทร</label><input id="rp" maxlength="60" value="${esc(r.phone)}">
+${sib.length?`<label class="ck" style="margin-top:12px"><input type="checkbox" id="rall" checked> ใส่ให้ใบอื่นของการจองนี้ด้วย (${sib.map(x=>esc(x.no)).join(', ')})</label>`:''}
+<button class="btn p" id="rsv" style="width:100%;margin-top:12px">บันทึก</button></form></details>
 <div class="big" style="margin-bottom:10px"><button type="button" class="btn p" id="rln" disabled>${LINE_PDF}</button><button type="button" class="btn p" id="rsh" disabled>${LINE_IMG}</button></div>
 <button type="button" class="btn" id="rpd" style="width:100%;margin-bottom:14px" disabled>บันทึก PDF ลงเครื่อง</button>${samNote()}
 ${rcStale(r,b)?'<div class="warnbox">การจองนี้ถูกแก้หลังออกใบเสร็จ<button type="button" class="btn" id="rrf" style="width:100%;margin-top:8px">ใช้ข้อมูลและราคาล่าสุด</button></div>':''}
-<details class="card" id="rcd" style="margin-top:12px"><summary style="min-height:32px;cursor:pointer;font-weight:600">ใส่ชื่อบริษัท ที่อยู่ เลขผู้เสียภาษี</summary><form id="rcf2">
-<label for="rn">ชื่อลูกค้า *</label><input id="rn" list="rnl" required maxlength="160" autocomplete="off" value="${esc(r.name)}"><datalist id="rnl">${[...new Set(S.receipts.filter(x=>x.address||x.taxId).map(x=>x.name))].map(n=>`<option>${esc(n)}</option>`).join('')}</datalist>
-<label for="ra">ที่อยู่</label><textarea id="ra" maxlength="300">${esc(r.address)}</textarea>
-<label for="rt">เลขประจำตัวผู้เสียภาษี</label><input id="rt" inputmode="numeric" maxlength="20" value="${esc(r.taxId)}"><label for="rp">เบอร์โทร</label><input id="rp" maxlength="60" value="${esc(r.phone)}">
-<button class="btn p" id="rsv" style="width:100%;margin-top:12px">บันทึก</button></form></details>
 <label class="ck"><input type="checkbox" id="rsg" ${rcSign()?'checked':''}> ใส่ลายเซ็นและตรา</label>`);
 if(bid)$('#rk').onclick=()=>detail(bid);
 const im=$('#rci'),sh=$('#rsh'),pd=$('#rpd'),ln=$('#rln');let run=0;bindChrome('r:'+r.id);
@@ -710,11 +712,11 @@ const nm='receipt-'+r.no,fj=new File([j],nm+'.jpg',{type:'image/jpeg'}),fp=new F
 im.innerHTML=`<img alt="ใบเสร็จ ${esc(r.no)}" style="width:100%;border:1px solid var(--line);border-radius:8px">`;im.firstChild.src=u;ln.disabled=sh.disabled=pd.disabled=false;ln.onclick=()=>sharePdf(ln,p,'ใบเสร็จ-'+r.no+'.pdf',nm+'.pdf','ใบเสร็จ '+r.no+' Guitar House @Banhip','r:'+r.id);sh.onclick=()=>shareFile(fj);pd.onclick=()=>keepFile(fp)
 }catch(e){if(im.isConnected&&me===run){im.innerHTML=`<p>${esc(errMsg(e))}</p><button type="button" class="btn">ลองใหม่</button>`;im.querySelector('button').onclick=make}}};make();
 $('#rsg').onchange=e=>{store.set('gh_sign',e.target.checked?'yes':'no');make()};
-const go=async(btn,p)=>{busyBtn(btn,'กำลังบันทึก…');try{await api('saveReceipt',{id:r.id,...p});if(im.isConnected)receiptSheet(id,bid)}catch(e){toast(errMsg(e));busyBtn(btn)}};
+const go=async(btn,p,more=[])=>{busyBtn(btn,'กำลังบันทึก…');try{for(const x of [...more,r])await api('saveReceipt',{id:x.id,...p});toast('บันทึกแล้ว');if(im.isConnected)receiptSheet(id,bid)}catch(e){toast(errMsg(e));busyBtn(btn)}};
 const rf=$('#rrf');if(rf)rf.onclick=()=>go(rf,{refresh:true});
 // ลูกค้าเดิม: เลือกชื่อแล้วเติมที่อยู่และเลขภาษีจากใบล่าสุดให้
 $('#rn').oninput=()=>{const o=[...S.receipts].reverse().find(x=>x.name===$('#rn').value&&(x.address||x.taxId));if(o)for(const [k,v] of [['#ra',o.address],['#rt',o.taxId],['#rp',o.phone]])if(!$(k).value)$(k).value=v};
-$('#rcf2').onsubmit=ev=>{ev.preventDefault();const t=$('#rt').value.trim();if(/^[\d\s-]+$/.test(t)&&t.replace(/\D/g,'').length!==13){toast('เลขผู้เสียภาษีต้องมี 13 หลัก');return}go($('#rsv'),{name:$('#rn').value.trim(),address:$('#ra').value.trim(),taxId:t,phone:$('#rp').value.trim()})}}
+$('#rcf2').onsubmit=ev=>{ev.preventDefault();if(!$('#rn').value.trim()){toast('ใส่ชื่อลูกค้า');return}const t=$('#rt').value.trim();if(/^[\d\s-]+$/.test(t)&&t.replace(/\D/g,'').length!==13){toast('เลขผู้เสียภาษีต้องมี 13 หลัก');return}go($('#rsv'),{name:$('#rn').value.trim(),address:$('#ra').value.trim(),taxId:t,phone:$('#rp').value.trim()},$('#rall')?.checked?sib:[])}}
 
 /* ---------- รวมใบเสร็จส่งบัญชี: 1–15 ส่งวันที่ 16 และ 16–สิ้นเดือน ส่งวันที่ 1 ---------- */
 const halfOf=d=>d.slice(0,7)+(+d.slice(8)<16?'-a':'-b');
