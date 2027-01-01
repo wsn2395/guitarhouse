@@ -153,6 +153,7 @@ set(p){if(this.pals.some(x=>x[0]===p))this.pal=p;const r=document.documentElemen
 <script src="stats.js"></script>
 <script src="linelog.js"></script>
 <script src="wht.js"></script>
+<script src="slips.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -228,9 +229,10 @@ const D={rooms:ROOMS.map(r=>r.id),incomeCats:['ห้องคาราโอเ
 A('ตัวอย่าง คุณเอ',-1,2,{rooms:['G1','G2']});A('ตัวอย่าง คุณบี',0,1,{rooms:['G14']});A('ตัวอย่าง คุณซี',1,2,{mode:'whole',whole:'rv'});A('ตัวอย่าง คุณดี',3,1,{rooms:['G13']});A('ตัวอย่าง คณะอี',8,2,{mode:'whole',whole:'gh'});}
 const id=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const slip=s=>s&&s.blob?URL.createObjectURL(s.blob):'';
-const st=me=>({me,rooms:D.rooms,incomeCats:D.incomeCats,expenseCats:D.expenseCats,sheetUrl:'',bookings:D.bookings.map(b=>({...b,payments:D.payments.filter(p=>p.bookingId===b.id)})),entries:D.entries.filter(e=>me.role==='admin'||e.by===me.name)});
+const st=me=>({me,canSlip:true,rooms:D.rooms,incomeCats:D.incomeCats,expenseCats:D.expenseCats,sheetUrl:'',bookings:D.bookings.map(b=>({...b,payments:D.payments.filter(p=>p.bookingId===b.id)})),entries:D.entries.filter(e=>me.role==='admin'||e.by===me.name)});
 const W={saveBooking(me,p){let b=p.id&&D.bookings.find(x=>x.id===p.id);if(b)Object.assign(b,p.b);else{b={...p.b,id:id('B'),status:BK,createdBy:me.name};D.bookings.push(b);if(p.dep&&num(p.dep.amount)>0)D.payments.push({...p.dep,id:id('P'),bookingId:b.id,kind:DEP,slipUrl:slip(p.dep.slip),by:me.name})}},
 addPayment(me,p){D.payments.push({...p,id:id('P'),slipUrl:slip(p.slip),by:me.name})},
+attachSlip(me,p){const x=D.payments.find(y=>y.id===p.id);if(!x)throw new Error('ไม่พบรายการเงินนี้ อาจถูกลบไปแล้ว');if(x.slipUrl&&!p.replace)throw new Error('รายการนี้มีสลิปแล้ว');x.slipUrl=slip(p.slip)},
 delPayment(me,p){if(me.role!=='admin')throw new Error('เฉพาะผู้ดูแล');D.payments=D.payments.filter(x=>x.id!==p.id)},
 setStatus(me,p){const b=D.bookings.find(x=>x.id===p.id);if(b)b.status=p.status},
 delBooking(me,p){if(me.role!=='admin')throw new Error('เฉพาะผู้ดูแล');D.bookings=D.bookings.filter(x=>x.id!==p.id);D.payments=D.payments.filter(x=>x.bookingId!==p.id)},
@@ -247,7 +249,7 @@ return LIVE?{data:await toB64(blob),mime:blob.type||'image/jpeg'}:{blob}}
 const KEEP='gh_data',KEEP_DAYS=7,BADPIN='ชื่อหรือ PIN ไม่ถูกต้อง';
 let fresh=false,synced=0,wok=0,refP=null,openB='';
 const noId=b=>{const c={...b};delete c.idno;return c};
-const snap=()=>({me:S.me,rooms:S.rooms,incomeCats:S.incomeCats,expenseCats:S.expenseCats,bookings:S.bookings,entries:S.entries,sheetUrl:S.sheetUrl,receipts:S.receipts,events:S.events,whtMonths:S.whtMonths});
+const snap=()=>({me:S.me,rooms:S.rooms,incomeCats:S.incomeCats,expenseCats:S.expenseCats,bookings:S.bookings,entries:S.entries,sheetUrl:S.sheetUrl,receipts:S.receipts,events:S.events,whtMonths:S.whtMonths,canSlip:S.canSlip});
 function keep(){if(LIVE)store.set(KEEP,JSON.stringify({at:synced,d:{...snap(),bookings:S.bookings.map(noId),receipts:S.receipts?.map(r=>({...r,taxId:'',address:''}))}}))}
 function recall(name){try{const c=JSON.parse(store.get(KEEP)||'null');if(!c)return;if(c.d.me.name!==name||Date.now()-c.at>KEEP_DAYS*864e5){store.del(KEEP);return}Object.assign(S,c.d);synced=c.at}catch(e){store.del(KEEP)}}
 function when(){const d=new Date(synced),t=pad(d.getHours())+':'+pad(d.getMinutes())+' น.';return d.toDateString()===new Date().toDateString()?t:d.getDate()+' '+TM[d.getMonth()]+' '+t}
@@ -403,8 +405,8 @@ ${late.length?`<div class="card"><h3>เลยวันเข้าพักแ�
 /** ปุ่มจองใหม่ อยู่บนสุดของหน้าการจอง หน้าแรกไม่มี ส่วนรายจ่ายลงที่หน้ารายรับ-จ่าย */
 function newBtns(){return hasEv()?'<div class="big"><button class="btn p" id="nb">+ จองห้องพัก</button><button class="btn p" id="nv">+ จองจัดงาน</button></div>':'<button class="btn p" id="nb" style="width:100%;min-height:58px;margin-bottom:14px">+ จองห้องพัก</button>'}
 function vBookings(){const ev=hasEv()&&S.bk==='ev',seg=newBtns()+(hasEv()?`<div class="seg" style="margin-bottom:12px">${[['','ห้องพัก'],['ev','สถานที่จัดงาน']].map(([k,l])=>`<button class="btn ${(ev?'ev':'')===k?'on':''}" data-bk="${k}">${l}</button>`).join('')}</div>`:'');
-if(ev)return seg+`<h2 style="margin-bottom:10px">สถานที่จัดงาน</h2>`+GHEvents.view();
-return seg+`<h2 style="margin-bottom:10px">การจอง</h2>
+const sb=GHSlips?.button()||'';if(ev)return seg+sb+`<h2 style="margin-bottom:10px">สถานที่จัดงาน</h2>`+GHEvents.view();
+return seg+sb+`<h2 style="margin-bottom:10px">การจอง</h2>
 <button class="btn" id="lnb" style="width:100%;min-height:54px;margin-bottom:14px">วางข้อความจาก LINE</button>
 <input id="bq" type="search" placeholder="ค้นหาชื่อ เบอร์โทร หรือห้อง" value="${esc(S.bq)}" aria-label="ค้นหา">
 <div class="chips" style="margin:10px 0">${[['all','ทั้งหมด'],[BK,BK],[IN,IN],[OUT,OUT],[CX,CX]].map(([k,l])=>`<button class="btn ${S.bf===k?'on':''}" data-bf="${esc(k)}">${esc(l)}</button>`).join('')}</div><div class="card" id="bl"></div>`}
@@ -761,20 +763,20 @@ const f=new File([await GHReceipt.pdf(J)],`receipts-${h.from}-to-${h.to}.pdf`,{t
 const done=ok=>{if(ok&&!open&&k===lastHalf().k){store.set('gh_bill',k);if(S.tab==='home')render()}};bs.textContent=LINE_PDF;bs.disabled=bd.disabled=false;bs.onclick=()=>sharePdf(bs,f,`รวมใบเสร็จ-${h.from}-ถึง-${h.to}.pdf`,f.name,'รวมใบเสร็จ '+h.label+' Guitar House @Banhip','b:'+k).then(done);bd.onclick=()=>keepFile(f).then(done)
 }catch(e){if(bs.isConnected){bs.textContent='ลองใหม่';bs.disabled=false;bs.onclick=()=>billSheet(k);toast(errMsg(e))}}})()}
 /** รายการรับเงินและฟอร์มรับเงิน ใช้ทั้งการจองห้องและงานจัดเลี้ยง: kinds ประเภทที่เลือกได้, kind และ amt คือค่าที่ใส่ไว้ให้ */
-function payBlock(b,kinds,kind,amt,quick=[]){const pays=b.payments||[];return `<h3>การชำระเงิน</h3>${pays.length?pays.map(x=>`<div class="it" style="cursor:default"><span class="grow"><b>${esc(x.kind)}</b><br><span class="mut">${thD(x.date)} · ${esc(x.method)} · ${esc(x.by)}</span> ${slipLink(x.slipUrl)}${hasRc()&&x.kind!==REF?`<br><button type="button" class="btn ${rcOf(x.id)?'p':''}" style="min-height:40px;margin-top:6px" data-rc="${esc(x.id)}">${rcOf(x.id)?'ใบเสร็จ '+esc(rcOf(x.id).no):'ออกใบเสร็จ'}</button>`:''}</span><span class="amt ${x.kind===REF?'out':'in'}">${x.kind===REF?'−':'+'}${baht(num(x.amount))}</span>${isAdmin()?`<button class="btn d" style="min-height:36px;padding:2px 8px" data-dp="${esc(x.id)}">ลบ</button>`:''}</div>`).join(''):'<div class="empty">ยังไม่มีการชำระ</div>'}
+function payBlock(b,kinds,kind,amt,quick=[]){const pays=b.payments||[];return `<h3>การชำระเงิน</h3>${pays.length?pays.map(x=>`<div class="it" style="cursor:default"><span class="grow"><b>${esc(x.kind)}</b><br><span class="mut">${thD(x.date)} · ${esc(x.method)} · ${esc(x.by)}</span> ${slipLink(x.slipUrl)}${GHSlips?.line(x)||''}${hasRc()&&x.kind!==REF?`<br><button type="button" class="btn ${rcOf(x.id)?'p':''}" style="min-height:40px;margin-top:6px" data-rc="${esc(x.id)}">${rcOf(x.id)?'ใบเสร็จ '+esc(rcOf(x.id).no):'ออกใบเสร็จ'}</button>`:''}</span><span class="amt ${x.kind===REF?'out':'in'}">${x.kind===REF?'−':'+'}${baht(num(x.amount))}</span>${isAdmin()?`<button class="btn d" style="min-height:36px;padding:2px 8px" data-dp="${esc(x.id)}">ลบ</button>`:''}</div>`).join(''):'<div class="empty">ยังไม่มีการชำระ</div>'}
 <form id="pf" class="card" style="margin-top:10px;background:var(--soft)"><h3>เพิ่มการชำระ</h3>${quick.length?`<div class="seg" id="pq" style="margin:8px 0 12px">${quick.map(([t,a,k])=>`<button type="button" class="btn" style="min-height:54px" data-qa="${a}" data-qk="${esc(k)}">${t} ${baht(a)}</button>`).join('')}</div>`:''}<div class="seg" style="margin-top:8px">${kinds.map(k=>`<button type="button" class="btn ${k===kind?'on':''}" data-pk="${esc(k)}">${esc(k)}</button>`).join('')}</div><input type="hidden" name="kind" value="${esc(kind)}">
 <div class="g2"><div><label for="f-amount">จำนวนเงิน *</label><input name="amount" id="f-amount" inputmode="decimal" required value="${esc(amt)}"></div><div><label for="f-date">วันที่</label><input name="date" id="f-date" type="date" value="${today()}"></div></div>
 <label for="f-method">ช่องทาง</label>${sel('method',METH,METH[0])}${slipIn()}<button class="btn p" style="width:100%;margin-top:12px" id="ps">บันทึกการชำระ</button></form>`}
 function bindPay(b,again){const sh=$('#sh'),pays=b.payments||[];if(hasRc()){const L=rcPays(b),t=document.createElement('button');t.type='button';t.className='btn p';t.id='rtb';t.textContent=L.length===1?rcName(L[0]):'ใบเสร็จ';t.onclick=()=>rcTop(t,b,again);sh.querySelector('[data-x]').before(t)}if(hasRc()&&pays.length)rcArt().catch(()=>{});$('#sh').querySelectorAll('[data-rc]').forEach(x=>x.onclick=()=>{busyBtn(x,'กำลังเปิด…');openReceipt(x.dataset.rc,b.id).finally(()=>busyBtn(x))});
-const pf=$('#pf'),setK=k=>{sh.querySelectorAll('[data-pk]').forEach(y=>y.classList.toggle('on',y.dataset.pk===k));pf.kind.value=k},drawQk=()=>pf.querySelectorAll('[data-qa]').forEach(y=>{const on=num(pf.amount.value)===+y.dataset.qa&&pf.kind.value===y.dataset.qk;y.classList.toggle('on',on);y.setAttribute('aria-pressed',on)});
+GHSlips?.bind(sh,b,again);const pf=$('#pf'),setK=k=>{sh.querySelectorAll('[data-pk]').forEach(y=>y.classList.toggle('on',y.dataset.pk===k));pf.kind.value=k},drawQk=()=>pf.querySelectorAll('[data-qa]').forEach(y=>{const on=num(pf.amount.value)===+y.dataset.qa&&pf.kind.value===y.dataset.qk;y.classList.toggle('on',on);y.setAttribute('aria-pressed',on)});
 let own=false;pf.addEventListener('input',()=>{pf.dataset.dirty='1'});
 // ยังไม่เคยรับเงินและไม่แบ่งงวด: พิมพ์ยอดเต็ม = ชำระ พิมพ์น้อยกว่า = มัดจำ เว้นแต่คนเลือกประเภทเองแล้ว
 pf.amount.addEventListener('input',()=>{const t=num(b.total),v=num(pf.amount.value);if(!own&&!pays.length&&t>0&&v>0&&b.status!==CX&&!(b.plan||[]).length&&!isMon(b))setK(v>=t?isEv(b)?EPAY:PAY:DEP);drawQk()});
 sh.querySelectorAll('[data-pk]').forEach(x=>x.onclick=()=>{own=true;setK(x.dataset.pk);drawQk()});
 pf.querySelectorAll('[data-qa]').forEach(x=>x.onclick=()=>{pf.dataset.dirty='1';pf.amount.value=x.dataset.qa;setK(x.dataset.qk);drawQk()});drawQk();
 sh.querySelectorAll('[data-dp]').forEach(x=>x.onclick=async()=>{if(x.dataset.ok!=='1'){x.dataset.ok='1';x.textContent='ยืนยัน';return}try{await api('delPayment',{id:x.dataset.dp});again()}catch(e){toast(errMsg(e))}});
-$('#pf').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,d=Object.fromEntries(new FormData(f));if(!(num(d.amount)>0)){toast('ใส่จำนวนเงิน');return}const s=$('#ps'),had=rcIds();busyBtn(s,'กำลังบันทึก…');
-try{await api('addPayment',{bookingId:b.id,kind:d.kind,amount:num(d.amount),date:d.date||today(),method:d.method,slip:await prepSlip(f.slip?.files?.[0])});toast('บันทึกการชำระแล้ว');if(!showNew(had))again()}catch(e){toast(errMsg(e));busyBtn(s)}}}
+$('#pf').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,d=Object.fromEntries(new FormData(f));if(!(num(d.amount)>0)){toast('ใส่จำนวนเงิน');return}const s=$('#ps'),had=rcIds(),sf=f.slip?.files?.[0],dt=d.date||today();if(GHSlips?.guard(s,b,{kind:d.kind,amount:num(d.amount),date:dt},sf,again))return;busyBtn(s,'กำลังบันทึก…');
+try{await api('addPayment',{bookingId:b.id,kind:d.kind,amount:num(d.amount),date:dt,method:d.method,slip:await prepSlip(sf)});toast('บันทึกการชำระแล้ว');if(!showNew(had))again()}catch(e){toast(errMsg(e));busyBtn(s)}}}
 /* ---------- เลยวันเข้าพักแล้วยังไม่เช็คอิน ให้คนเลือกเองว่าเกิดอะไรขึ้น แอปไม่ตัดสินเรื่องเงินแทน ----------
    ผลที่เลือกเขียนไว้บรรทัดแรกของหมายเหตุ ใช้คำสั่งหลังบ้านเดิมทั้งหมด (saveBooking, setStatus, addPayment)
    เงินที่ยึดไว้ยังเป็นรายรับของวันที่รับมัดจำ จึงไม่ลงซ้ำ ส่วนเงินที่คืนลงเป็น "คืนเงินลูกค้า" */
@@ -863,7 +865,7 @@ m.querySelectorAll('[data-bill]').forEach(x=>x.onclick=async()=>{busyBtn(x,'ก�
 m.querySelectorAll('#lnb').forEach(x=>x.onclick=()=>pasteForm(''));
 m.querySelectorAll('#nb').forEach(x=>x.onclick=()=>bookingForm(S.tab==='cal'?{checkIn:S.cd,checkOut:addDays(S.cd,1)}:undefined,true));
 m.querySelectorAll('#nv').forEach(x=>x.onclick=()=>GHEvents.form(S.tab==='cal'?{date:S.cd}:undefined));
-m.querySelectorAll('[data-bk]').forEach(x=>x.onclick=()=>{S.bk=x.dataset.bk;render()});if(hasEv())GHEvents.bind(m);
+m.querySelectorAll('[data-bk]').forEach(x=>x.onclick=()=>{S.bk=x.dataset.bk;render()});if(hasEv())GHEvents.bind(m);const slb=$('#slb');if(slb)slb.onclick=GHSlips.open;
 m.querySelectorAll('[data-cd]').forEach(x=>x.onclick=()=>{S.cd=x.dataset.cd;render()});
 m.querySelectorAll('[data-mv]').forEach(x=>x.onclick=()=>{const [y,mo]=S.cm.split('-').map(Number),t=new Date(Date.UTC(y,mo-1+ +x.dataset.mv,1));S.cm=t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1);S.cd='';render()});m.querySelectorAll('[data-ne]').forEach(x=>x.onclick=()=>entryForm(x.dataset.ne));
 const bq=$('#bq');if(bq){bq.oninput=()=>{S.bq=bq.value;fillBL()};fillBL()}
@@ -872,7 +874,7 @@ const mm=$('#mm');if(mm)mm.onchange=()=>{if(mm.value){S.mm=mm.value;render()}};c
 const rf=$('#rf');if(rf)rf.onclick=()=>refresh().then(()=>toast('อัปเดตแล้ว'),e=>toast(errMsg(e)));
 const lo=$('#lo');if(lo)lo.onclick=logout;const tc=$('#tc');if(tc)tc.onclick=themeSheet;const cp=$('#cp');if(cp)cp.onclick=changePin;
 const xp=$('#xp');if(xp)xp.onclick=async()=>{busyBtn(xp,'กำลังสร้าง…');try{await sure();const L=monthData(S.sm);await api('exportMonth',{month:S.sm,rows:L.map(x=>[x.date,x.type,x.cat,x.desc,x.method,x.type===TIN?x.amount:'',x.type===TOUT?x.amount:'',x.by])});toast('สร้างแท็บ สรุป '+S.sm+' แล้ว')}catch(e){toast(errMsg(e))}busyBtn(xp)}}
-function logout(){CRED=null;artP=null;delete S.receipts;delete S.events;delete S.stats;delete S.whtMonths;GHWht?.reset();S.statWait=S.statOff=false;S.statErr='';S.inbox=null;ibAt=0;S.me=null;pick='';fresh=false;refP=null;store.del('gh_cred');store.del(KEEP);drawSync();location.hash='';render();if(LIVE)loadUsers()}
+function logout(){CRED=null;artP=null;delete S.receipts;delete S.events;delete S.stats;delete S.whtMonths;delete S.canSlip;GHWht?.reset();S.statWait=S.statOff=false;S.statErr='';S.inbox=null;ibAt=0;S.me=null;pick='';fresh=false;refP=null;store.del('gh_cred');store.del(KEEP);drawSync();location.hash='';render();if(LIVE)loadUsers()}
 $('#role').onclick=()=>{if(S.me&&S.tab!=='home')location.hash='home'};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.me&&!S.me.pinNew&&!$('#sh').classList.contains('on'))refresh().catch(()=>{})});
 $('#demo').hidden=LIVE;
@@ -883,6 +885,7 @@ const GHStats=window.GHStatsInit?.({S,esc,baht,pad,today,addDays,TM,TMF,CX,roomI
 const whtGs=async(a,p)=>{const c=CRED,r=await gs('api',a,c,p||null);if(CRED!==c)throw new Error('ออกจากระบบแล้ว');return Object.assign(r.rows,{co:r.co})};
 const GHWht=window.GHWhtInit?.({S,$,esc,num,baht,pad,today,addDays,TMF,isAdmin,load:()=>whtGs('wht'),save:p=>whtGs('saveWht',p),openSheet,toast,errMsg,busyBtn,LINE_PDF,sharePdf,keepFile,samNote,bindChrome,onSaved:()=>{keep();render()}});
 const GHLineLog=window.GHLineLogInit?.({S,$,esc,baht,num,today,dayN,thD,atT,TMF,DEP,REF,deals,detail,sure,errMsg,toast,openSheet,inboxCall,openTexts,slipForm,textBks,msgList});
+const GHSlips=window.GHSlipsInit?.({S,$,esc,num,baht,r2,thD,today,CX,DEP,PAY,EPAY,REF,METH,CASH:METH[1],paid,isEv,isMon,isAdmin,deals,dealLabel,dealFrom,dupPay,prepSlip,api,sure,openSheet,toast,errMsg,busyBtn});
 (async()=>{S.users=await DEMO.users();
 if(LIVE)try{const u=JSON.parse(store.get('gh_users')||'null');if(Array.isArray(u)&&u.length)S.users=u}catch(e){}
 let c=null;try{c=JSON.parse(store.get('gh_cred')||'null')}catch(e){}
