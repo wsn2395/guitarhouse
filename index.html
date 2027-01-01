@@ -93,6 +93,8 @@ nav a{font-size:11px}
 .st{list-style:none;margin:14px 0 0;padding:0}.st li{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.st li>b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--pri);color:var(--priInk);display:grid;place-items:center;font-family:Kanit}
 .pic{display:flex;align-items:center;gap:12px;margin-top:8px;background:var(--soft);border-radius:12px;padding:10px 14px;font-weight:600}.pic svg{width:26px;height:26px;flex:none}.pic .sp{margin-left:auto}
 a{color:var(--pri)}
+.qrc{width:min(100%,max(280px,(100dvh - var(--hh,92px) - 282px - env(safe-area-inset-bottom))*.68));margin:12px auto 14px;padding:7px;border-radius:26px;background:var(--acc);box-shadow:0 0 0 3px #fff,0 10px 26px #0004;color:#222;text-align:center}.qrc img,.qrc p{display:block;width:100%;height:auto;margin:0;border-radius:19px;background:#fff}.qrc p{padding:70px 14px}.qrc .btn{margin-top:12px}
+body[data-tab=qr] :is(#inst,#sync){display:none}
 #th{flex:none;width:44px;height:44px;margin:-4px -6px -4px auto;border:0;border-radius:50%;background:none;color:var(--hdInk);display:grid;place-items:center;cursor:pointer}#th svg{width:26px;height:26px}#role:not([hidden])+#th{margin-left:-6px}#th:focus-visible,.role:focus-visible,.pl:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media(max-width:359px){.hd{gap:8px}.hd h1{font-size:18px}.hd small{font-size:11px}.role{flex:none;font-size:12px;padding:6px 9px}}
 .pls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
@@ -315,11 +317,11 @@ $('#th').onclick=themeSheet;
 /* ---------- views ---------- */
 const IC={cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 18h2"/>',home:'<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/>',bookings:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',money:'<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/>',summary:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'};
 function tabs(){const t=[['home','หน้าแรก'],['cal','ปฏิทิน'],['bookings','การจอง'],['money','รายรับ-จ่าย']];if(isAdmin())t.push(['summary','สรุปเดือน']);return t}
-function renderNav(){$('#nav').innerHTML=S.me&&!S.me.pinNew?tabs().map(([k,l])=>`<a href="#${k}" class="${S.tab===k?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${IC[k]}</svg>${l}</a>`).join(''):'';
+function renderNav(){$('#nav').innerHTML=S.me&&!S.me.pinNew?tabs().map(([k,l])=>`<a href="#${k}" class="${S.tab===k||S.tab==='qr'&&k==='home'?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${IC[k]}</svg>${l}</a>`).join(''):'';
 const r=$('#role');r.hidden=!S.me;if(S.me)r.textContent=S.me.name+' · '+(isAdmin()?'ผู้ดูแล':'พนักงาน')}
-function route(){const h=location.hash.slice(1);S.tab=tabs().some(t=>t[0]===h)?h:'home';render()}
+function route(){const h=location.hash.slice(1);S.tab=h==='qr'||tabs().some(t=>t[0]===h)?h:'home';render()}
 addEventListener('hashchange',route);
-function render(){renderNav();drawInst();if(!S.me){$('#main').innerHTML=vLogin();bindLogin();return}if(S.me.pinNew){if(!$('#main #np')){$('#main').innerHTML=vFirstPin();bindPin()}return}if(!tabs().some(t=>t[0]===S.tab))S.tab='home';$('#main').innerHTML={home:vHome,cal:vCal,bookings:vBookings,money:vMoney,summary:vSummary}[S.tab]();bindView()}
+function render(){renderNav();drawInst();if(!S.me){$('#main').innerHTML=vLogin();bindLogin();return}if(S.me.pinNew){if(!$('#main #np')){$('#main').innerHTML=vFirstPin();bindPin()}return}if(S.tab!=='qr'&&!tabs().some(t=>t[0]===S.tab))S.tab='home';document.body.dataset.tab=S.tab;$('#main').innerHTML={home:vHome,qr:vQr,cal:vCal,bookings:vBookings,money:vMoney,summary:vSummary}[S.tab]();bindView()}
 function bRow(b){const p=paid(b),t=num(b.total),o=owe(b),due=b.status!==CX&&t>0&&o>0;return `<button class="it" data-b="${esc(b.id)}"><span class="rm">${esc(rmShort(b))}</span><span class="grow"><b>${esc(b.name)}</b><br><span class="mut">${esc(roomsLabel(b))}<br>${thD(b.checkIn)} → ${thD(b.checkOut)} · ${stayLen(b)}</span></span><span style="text-align:right"><span class="tag ${STC[b.status]||''}">${esc(b.status)}</span><br><span class="mut">${t?(due?'ค้าง '+baht(o):p<t&&b.status!==CX?'ไม่มียอดค้าง':'ชำระครบ'):(p?'รับแล้ว '+baht(p):'ยังไม่รับเงิน')}</span></span></button>`}
 const list=(a,e)=>a.length?a.map(bRow).join(''):`<div class="empty">${e}</div>`;
 let pick='';
@@ -387,8 +389,7 @@ ${hasEv()?'<div class="big"><button class="btn p" id="nb">+ จองห้อ�
 function vHome(){const d=today(),A=S.bookings.filter(b=>b.status!==CX);
 const ci=A.filter(b=>b.checkIn===d&&b.status===BK),co=A.filter(b=>b.checkOut<=d&&b.status===IN),stay=A.filter(b=>b.status===IN),up=A.filter(b=>b.status===BK&&b.checkIn>d&&b.checkIn<=addDays(d,7)).sort((a,b)=>a.checkIn<b.checkIn?-1:1),late=A.filter(b=>b.status===BK&&b.checkIn<d),nodep=A.filter(b=>b.status===BK&&paid(b)<num(b.depositDue||0)/1||b.status===BK&&paid(b)<=0);
 return `<p class="mut" style="margin:0 0 10px">วันนี้ ${thD(d)} · สวัสดีคุณ${esc(S.me.name)}</p>
-<button class="btn p" id="qrb" style="width:100%;min-height:58px;margin-bottom:10px">${QR_IC}แสดง QR รับเงิน</button>
-${hasEv()?`<div class="big" style="margin-bottom:10px"><button class="btn p" id="nb">+ จองห้องพัก</button><button class="btn p" id="nv">+ จองจัดงาน</button></div><button class="btn" data-ne="${TOUT}" style="width:100%;min-height:54px;margin-bottom:14px">+ รายจ่าย</button>`:`<div class="big"><button class="btn p" id="nb">+ จองใหม่</button><button class="btn" data-ne="${TOUT}">+ รายจ่าย</button></div>`}
+<a class="btn p" id="qrb" href="#qr" style="width:100%;min-height:58px;margin-bottom:10px">${QR_IC}แสดง QR รับเงิน</a>
 <div id="ibx"></div>
 <button class="btn" id="lnb" style="width:100%;min-height:54px;margin-bottom:14px">วางข้อความจาก LINE</button>
 ${alerts()}
@@ -402,9 +403,11 @@ ${roomBoard(d)}
 ${late.length?`<div class="card"><h3>เลยวันเข้าพักแต่ยังไม่เช็คอิน (${late.length})</h3>${list(late,'')}</div>`:''}
 <div class="card"><h3>มัดจำยังไม่ครบ 50% (${nodep.length})</h3>${list(nodep,'รับมัดจำครบทุกการจองแล้ว')}</div>
 <p class="mut" style="text-align:center"><button class="btn" id="rf">รีเฟรชข้อมูล</button> ${'pinNew'in S.me?'<button class="btn" id="cp">เปลี่ยน PIN</button> ':''}<button class="btn" id="tc">ธีมสี</button> <button class="btn" id="lo">ออกจากระบบ</button></p>`}
-function vBookings(){const ev=hasEv()&&S.bk==='ev',seg=hasEv()?`<div class="seg" style="margin-bottom:12px">${[['','ห้องพัก'],['ev','สถานที่จัดงาน']].map(([k,l])=>`<button class="btn ${(ev?'ev':'')===k?'on':''}" data-bk="${k}">${l}</button>`).join('')}</div>`:'';
-if(ev)return seg+`<div class="row" style="margin-bottom:10px"><h2 class="grow">สถานที่จัดงาน</h2><button class="btn p" id="nv">+ จองใหม่</button></div>`+GHEvents.view();
-return seg+`<div class="row" style="margin-bottom:10px"><h2 class="grow">การจอง</h2><button class="btn p" id="nb">+ จองใหม่</button></div>
+/** ปุ่มจองใหม่ อยู่บนสุดของหน้าการจอง หน้าแรกไม่มี ส่วนรายจ่ายลงที่หน้ารายรับ-จ่าย */
+function newBtns(){return hasEv()?'<div class="big"><button class="btn p" id="nb">+ จองห้องพัก</button><button class="btn p" id="nv">+ จองจัดงาน</button></div>':'<button class="btn p" id="nb" style="width:100%;min-height:58px;margin-bottom:14px">+ จองห้องพัก</button>'}
+function vBookings(){const ev=hasEv()&&S.bk==='ev',seg=newBtns()+(hasEv()?`<div class="seg" style="margin-bottom:12px">${[['','ห้องพัก'],['ev','สถานที่จัดงาน']].map(([k,l])=>`<button class="btn ${(ev?'ev':'')===k?'on':''}" data-bk="${k}">${l}</button>`).join('')}</div>`:'');
+if(ev)return seg+`<h2 style="margin-bottom:10px">สถานที่จัดงาน</h2>`+GHEvents.view();
+return seg+`<h2 style="margin-bottom:10px">การจอง</h2>
 <button class="btn" id="lnb" style="width:100%;min-height:54px;margin-bottom:14px">วางข้อความจาก LINE</button>
 <input id="bq" type="search" placeholder="ค้นหาชื่อ เบอร์โทร หรือห้อง" value="${esc(S.bq)}" aria-label="ค้นหา">
 <div class="chips" style="margin:10px 0">${[['all','ทั้งหมด'],[BK,BK],[IN,IN],[OUT,OUT],[CX,CX]].map(([k,l])=>`<button class="btn ${S.bf===k?'on':''}" data-bf="${esc(k)}">${esc(l)}</button>`).join('')}</div><div class="card" id="bl"></div>`}
@@ -460,17 +463,12 @@ let ibAt=0;
 async function inboxCall(action,p){const r=LIVE?await post({events:[],inbox:{cred:CRED,action,p:p||{}}}):await DEMO.inbox(action,CRED,p||{});if(!r||!Array.isArray(r.items)&&action!=='image')throw new Error('หลังบ้านยังไม่รองรับกล่อง LINE');return r}
 async function loadInbox(){if(!CRED)return;ibAt=Date.now();const c=CRED;try{const r=await inboxCall('list');if(CRED===c){S.inbox=r;drawInbox()}}catch(e){}}
 async function inboxDo(action,p){const r=await inboxCall(action,p);if(r.state){Object.assign(S,r.state);fresh=true;synced=Date.now();keep();delete r.state}S.inbox=r;ibAt=Date.now();render();return r}
-/** ปุ่มและหน้าย้ายกลุ่มที่รับแจ้งเตือน 7 โมงเช้า กลุ่มเดิมยังเก็บข้อความจองหรือสลิปตามที่ตั้งไว้ */
-const mornBtn=I=>isAdmin()&&!I.askMorning&&(I.groups||[]).length?'<button class="btn" id="ibm" style="width:100%;margin-top:10px">เปลี่ยนกลุ่มแจ้งเตือน 7 โมงเช้า</button>':'';
-function morningSheet(){const L=S.inbox?.groups||[];openSheet(`<div class="row"><h2 class="grow">ส่งแจ้งเตือนเช้าเข้ากลุ่มไหน</h2><button type="button" class="btn" data-x>ปิด</button></div><p class="mut">ส่งได้กลุ่มเดียว กลุ่มเดิมจะหยุดรับแจ้งเตือน แต่ยังเก็บข้อมูลตามที่ตั้งไว้</p>${L.map(g=>`<button type="button" class="btn" style="width:100%;min-height:54px;margin-top:10px;overflow-wrap:anywhere" data-mg="${esc(g.id)}">${esc(g.name)}</button>`).join('')}<p class="mut" style="margin:14px 0 0">ไม่เห็นกลุ่มที่ต้องการ: เชิญบอทเข้ากลุ่มนั้น พิมพ์อะไรก็ได้หนึ่งข้อความ แล้วกดดูรายชื่อใหม่</p><button type="button" class="btn" id="mgr" style="width:100%;margin-top:10px">ดูรายชื่อใหม่</button>`);
-$('#sh').querySelectorAll('[data-mg]').forEach(x=>x.onclick=async()=>{const nm=x.textContent;busyBtn(x,'กำลังบันทึก…');try{await inboxDo('morning',{id:x.dataset.mg});closeSheet();toast(`ตั้งแล้ว แจ้งเตือนเช้าจะเข้ากลุ่ม “${nm}”`)}catch(e){toast(errMsg(e));busyBtn(x)}});
-const m=$('#mgr');m.onclick=async()=>{busyBtn(m,'กำลังโหลด…');try{S.inbox=await inboxCall('list');drawInbox();if($('#mgr')===m)morningSheet()}catch(e){toast(errMsg(e));busyBtn(m)}}}
 function drawInbox(){const n=$('#ibx');if(!n)return;const I=S.inbox;if(!I){n.innerHTML='';return}
 const T=I.items.filter(x=>x.kind==='text'),P=I.items.filter(x=>x.kind==='slip'),A=(I.groups||[]).filter(g=>!g.use);
 n.innerHTML=A.map(g=>`<div class="card"><h3>บอทเข้ากลุ่ม “${esc(g.name)}” แล้ว</h3><p class="mut" style="margin:4px 0 8px">กลุ่มนี้ใช้ส่งอะไร เลือกครั้งเดียว</p><div class="seg" data-g="${esc(g.id)}"><button class="btn" data-gu="cal">ปฏิทินจอง</button><button class="btn" data-gu="slip">สลิป</button><button class="btn" data-gu="no">ไม่ต้องเก็บ</button></div></div>`).join('')
 +(I.askMorning?`<div class="card"><h3>แจ้งเตือนเช็คอิน เช็คเอาท์ ทุก 7 โมงเช้า</h3><p class="mut" style="margin:4px 0 8px">ให้บอทส่งเข้ากลุ่มไหน เลือกครั้งเดียว</p><div class="seg">${I.groups.map(g=>`<button class="btn" data-gm="${esc(g.id)}">${esc(g.name)}</button>`).join('')}</div><p class="mut" style="margin:8px 0 0">ไม่เห็นกลุ่มที่ต้องการ: เชิญบอทเข้ากลุ่มนั้น พิมพ์อะไรก็ได้หนึ่งข้อความ แล้วเปิดแอปใหม่</p></div>`:'')
-+(T.length||P.length?`<div class="card"><h3>มาใหม่จาก LINE รอยืนยัน</h3>${T.length?`<button class="btn p" id="ibt" style="width:100%;min-height:54px;margin-top:10px">ตรวจข้อความจอง (${T.length})</button>`:''}${P.length?`<button class="btn p" id="ibs" style="width:100%;min-height:54px;margin-top:10px">ตรวจสลิป (${P.length})</button>`:''}${GHLineLog?.button(I)||''}${mornBtn(I)}</div>`:GHLineLog?.button(I)?`<div class="card"><h3>ข้อความจาก LINE</h3><p class="mut" style="margin:4px 0 0">ตรวจครบแล้ว ไม่มีรายการรอยืนยัน</p>${GHLineLog.button(I)}${mornBtn(I)}</div>`:'');
-const hb=$('#ibh');if(hb)hb.onclick=()=>GHLineLog.open();const mb=$('#ibm');if(mb)mb.onclick=()=>morningSheet();
++(T.length||P.length?`<div class="card"><h3>มาใหม่จาก LINE รอยืนยัน</h3>${T.length?`<button class="btn p" id="ibt" style="width:100%;min-height:54px;margin-top:10px">ตรวจข้อความจอง (${T.length})</button>`:''}${P.length?`<button class="btn p" id="ibs" style="width:100%;min-height:54px;margin-top:10px">ตรวจสลิป (${P.length})</button>`:''}${GHLineLog?.button(I)||''}</div>`:GHLineLog?.button(I)?`<div class="card"><h3>ข้อความจาก LINE</h3><p class="mut" style="margin:4px 0 0">ตรวจครบแล้ว ไม่มีรายการรอยืนยัน</p>${GHLineLog.button(I)}</div>`:'');
+const hb=$('#ibh');if(hb)hb.onclick=()=>GHLineLog.open();
 n.querySelectorAll('[data-gu]').forEach(x=>x.onclick=async()=>{busyBtn(x,'กำลังบันทึก…');try{await inboxDo('group',{id:x.parentNode.dataset.g,use:x.dataset.gu});toast('บันทึกแล้ว')}catch(e){toast(errMsg(e));busyBtn(x)}});
 n.querySelectorAll('[data-gm]').forEach(x=>x.onclick=async()=>{busyBtn(x,'กำลังบันทึก…');try{await inboxDo('morning',{id:x.dataset.gm});toast('ตั้งกลุ่มแจ้งเตือนแล้ว')}catch(e){toast(errMsg(e));busyBtn(x)}});
 const wait=(b,fn)=>{if(b)b.onclick=async()=>{busyBtn(b,'กำลังเปิด…');try{await sure();fn()}catch(e){toast(errMsg(e))}busyBtn(b)}};wait($('#ibt'),()=>openTexts(T));wait($('#ibs'),slipList)}
@@ -479,20 +477,23 @@ function textBks(T){const L=[],head=new Set(),seen=new Set();
 for(const x of [...T].sort((a,b)=>a.at<b.at?1:-1)){const h=x.text.trim().split('\n')[0].trim();if(x.text.includes('📍')&&!h.includes('📍')){if(head.has(h))continue;head.add(h)}
 for(const m of GHParse.parseBookings(x.text,{today:x.at.slice(0,10),staff:S.users})){if(m.miss.length>=6&&!m.b._dep)continue;const k=[tel(m.b.phone)||bare(m.b.name),m.b.checkIn,unitsOf(m.b).join()].join('|');if(seen.has(k))continue;seen.add(k);L.push(m)}}return L}
 function openTexts(T){if(!window.GHParse){toast('โหลดตัวอ่านข้อความไม่สำเร็จ ปิดแล้วเปิดแอปใหม่');return}
-const L=textBks(T);L.ids=T.map(x=>x.id);L.raw=T;if(L.length)msgList(L);else{openSheet(`<div class="row"><h2 class="grow">อ่านข้อความนี้ไม่ออก</h2><button type="button" class="btn" data-x>ปิด</button></div><p class="mut">ถ้าเป็นการจอง ให้กด + จองใหม่ แล้วกรอกเอง</p>${T.map(x=>`<div class="card" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.text)}</div>`).join('')}<button class="btn" id="ibd" style="width:100%">เอาข้อความนี้ออก</button>`);
+const L=textBks(T);L.ids=T.map(x=>x.id);L.raw=T;if(L.length)msgList(L);else{openSheet(`<div class="row"><h2 class="grow">อ่านข้อความนี้ไม่ออก</h2><button type="button" class="btn" data-x>ปิด</button></div><p class="mut">ถ้าเป็นการจอง ให้ไปหน้าการจอง กด + จองห้องพัก แล้วกรอกเอง</p>${T.map(x=>`<div class="card" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.text)}</div>`).join('')}<button class="btn" id="ibd" style="width:100%">เอาข้อความนี้ออก</button>`);
 const d=$('#ibd');d.onclick=async()=>{busyBtn(d,'กำลังลบออก…');try{await inboxDo('done',{ids:L.ids,note:'แอปอ่านไม่ออก เอาออกโดยไม่ได้ลงการจองจากหน้านี้'});closeSheet()}catch(e){toast(errMsg(e));busyBtn(d)}}}}
 const atT=s=>thD(s.slice(0,10))+' '+s.slice(11,16)+' น.';
 function slipList(){const P=(S.inbox?.items||[]).filter(x=>x.kind==='slip');if(!P.length){closeSheet();return}
-openSheet(`<div class="row"><h2 class="grow">สลิปจาก LINE (${P.length})</h2><button type="button" class="btn" data-x>ปิด</button></div>${P.map(x=>`<button class="it" data-sl="${esc(x.id)}"><span class="grow"><b>${esc(x.text||'ไม่มีข้อความกำกับ')}</b><br><span class="mut">${esc(x.by)} · ${atT(x.at)}</span></span><span class="tag warn">รอตรวจ</span></button>`).join('')}`);
+openSheet(`<div class="row"><h2 class="grow">สลิปจาก LINE (${P.length})</h2><button type="button" class="btn" data-x>ปิด</button></div>${P.map(x=>`<button class="it" data-sl="${esc(x.id)}"><span class="grow"><b>${esc(x.text||'ไม่มีข้อความกำกับ')}</b><br><span class="mut">${esc(x.by)} · ${atT(x.at)}</span></span><span class="tag ${x.unsure?'cx':'warn'}">${x.unsure?'ข้อความไม่แน่ใจ':'รอตรวจ'}</span></button>`).join('')}`);
 $('#sh').querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>slipForm(P.find(x=>x.id===b.dataset.sl)))}
 /** ยอดที่พิมพ์กำกับสลิป เช่น "คุณเอ มัดจำ 890" ไม่นับเบอร์โทร ถ้ามีหลายยอดให้คนใส่เอง */
 function capAmt(t){const a=[...new Set([...String(t).replace(/0[ -]?[2-9](?:[ -]?\d){7,8}/g,' ').matchAll(/(?<![\d.,/])(\d{1,3}(?:,\d{3})+|\d{3,6})(?:\.\d{1,2})?(?![\d/])/g)].map(m=>num(m[0])))].filter(n=>n>=100&&!(n>=2560&&n<=2580)&&!(n>=2020&&n<=2040));return a.length===1?a[0]:0}
+/** กันลงเงินซ้ำ: การจองนี้มียอดเท่ากันในวันใกล้กันแล้ว หรือรับแล้วเกินยอดที่ค้าง */
+function dupPay(b,a,d,rf){if(!b)return'';const t=dayN(d);if((b.payments||[]).some(p=>(p.kind===REF)===rf&&num(p.amount)===a&&Math.abs(dayN(p.date)-t)<=2))return`การจองนี้มีรายการ ${baht(a)} บาทแล้ว`;
+return!rf&&num(b.total)>0&&paid(b)+a>num(b.total)?'รับเงินเกินยอดจองแล้ว':''}
 /** เดาจากข้อความกำกับว่าเป็นรายจ่ายหมวดไหน เดาไม่ได้ให้คนเลือกเอง */
 function capCat(t){return S.expenseCats.find(c=>!/^อื่น/.test(c)&&t.includes(c.trim()))||''}
-function slipForm(x){let pick=null,kind=DEP,own=false,way='',cat=capCat(x.text||'');const cap=x.text||'',ct=tel((cap.match(/0[ -]?[2-9](?:[ -]?\d){7,8}/)||[''])[0]),amt=capAmt(cap);
+function slipForm(x){/* unsure = บอทไม่แน่ใจว่าข้อความเป็นของสลิปนี้ จึงแสดงให้ดูแต่ไม่เอาไปเดาอะไรให้ */const said=x.text||'',cap=x.unsure?'':said;let pick=null,kind=DEP,own=false,way='',cat=capCat(cap);const ct=tel((cap.match(/0[ -]?[2-9](?:[ -]?\d){7,8}/)||[''])[0]),amt=capAmt(cap);
 const words=n=>bare(n).split(/\s+/).filter(w=>w.length>1),hit=b=>(ct&&ct===tel(b.phone)?9:0)+words(b.name).filter(w=>cap.includes(w)).length;
 openSheet(`<div class="row"><button type="button" class="btn" id="sk">‹ กลับ</button><h2 class="grow">ตรวจสลิป</h2><button type="button" class="btn" data-x>ปิด</button></div>
-<div id="sim" class="card" style="margin-top:12px;text-align:center"><span class="mut">กำลังโหลดรูป…</span></div>${cap?`<p style="margin:0 0 6px"><b>ข้อความ:</b> ${esc(cap)}</p>`:''}<p class="mut" style="margin:0">ส่งโดย ${esc(x.by||'ไม่ทราบชื่อ')} · ${atT(x.at)}</p>
+<div id="sim" class="card" style="margin-top:12px;text-align:center"><span class="mut">กำลังโหลดรูป…</span></div>${said?`<p style="margin:0 0 6px;white-space:pre-wrap"><b>${x.unsure?'ข้อความที่อาจเป็นของสลิปนี้:':'ข้อความ:'}</b> ${esc(said)}</p>`:''}${x.unsure?`<div class="al warn" style="margin:0 0 6px">ไม่แน่ใจว่าเป็นข้อความของสลิปนี้ (${esc(x.unsure)}) ให้ดูชื่อและยอดในรูปก่อน</div>`:''}<p class="mut" style="margin:0">ส่งโดย ${esc(x.by||'ไม่ทราบชื่อ')} · ${atT(x.at)}</p>
 <h3 style="margin-top:16px">สลิปนี้คือ</h3><div class="seg" id="sway" style="margin-top:8px"></div>
 <form id="so" hidden><h3 style="margin-top:16px">จ่ายค่าอะไร</h3><div id="soc" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div><label for="son">รายละเอียด</label><input id="son" maxlength="500" value="${esc(cap.replace(/\s+/g,' ').trim())}" placeholder="เช่น ค่าไฟเดือนธันวาคม"><label for="soa">ยอดเงินในสลิป *</label><input id="soa" inputmode="decimal" required value="${amt||''}">
 <div class="g2"><div><label for="sod">วันที่โอน</label><input id="sod" type="date" required value="${esc(x.at.slice(0,10))}"></div><div><label for="som">ช่องทาง</label>${sel('som',METH,METH[0]).replace('id="f-som"','id="som"')}</div></div>
@@ -522,7 +523,7 @@ $('#so').onsubmit=async ev=>{ev.preventDefault();const b=$('#sos'),a=num($('#soa
 if(/^อื่น/.test(cat)&&!note){toast('ใส่รายละเอียดว่าจ่ายค่าอะไร');$('#son').focus();return}
 const k=a+d;if(b.dataset.ok!==k&&S.entries.some(e=>e.type===TOUT&&e.date===d&&num(e.amount)===a)){b.dataset.ok=k;b.textContent='มีรายจ่ายยอดนี้ในวันเดียวกันแล้ว แตะอีกครั้งถ้าเป็นคนละรายการ';return}
 busyBtn(b,'กำลังบันทึก…');try{await inboxDo('expense',{id:x.id,cat,note,amount:a,date:d,method:$('#som').value});toast('บันทึกรายจ่ายแล้ว');slipList()}catch(e){toast(errMsg(e));busyBtn(b)}};
-$('#sf').onsubmit=async ev=>{ev.preventDefault();const a=num($('#sa').value);if(!(a>0)){toast('ใส่ยอดเงินในสลิป');return}const b=$('#ss');busyBtn(b,'กำลังบันทึก…');
+$('#sf').onsubmit=async ev=>{ev.preventDefault();const a=num($('#sa').value);if(!(a>0)){toast('ใส่ยอดเงินในสลิป');return}const b=$('#ss'),dup=dupPay(deals().find(y=>y.id===pick),a,$('#sd').value,way==='ref'),k=[pick,a,$('#sd').value,way].join();if(dup&&b.dataset.ok!==k){b.dataset.ok=k;b.textContent=dup+' แตะอีกครั้งถ้าเป็นคนละรายการ';return}busyBtn(b,'กำลังบันทึก…');
 try{await inboxDo('pay',{id:x.id,bookingId:pick,kind,amount:a,date:$('#sd').value,method:$('#sm2').value});toast(way==='ref'?'บันทึกคืนเงินแล้ว':'บันทึกรับเงินแล้ว');slipList()}catch(e){toast(errMsg(e));busyBtn(b)}};
 const sx=$('#sx');sx.onclick=async()=>{if(sx.dataset.ok!=='1'){sx.dataset.ok='1';sx.textContent='แตะอีกครั้งเพื่อลบออก';return}busyBtn(sx,'กำลังลบ…');try{await inboxDo('skip',{id:x.id});slipList()}catch(e){toast(errMsg(e));busyBtn(sx)}}}
 
@@ -535,7 +536,7 @@ ${navigator.clipboard?.readText?'<button type="button" class="btn p" id="pc" sty
 const t=$('#pt'),go=()=>readMsg(t.value);$('#pg').onclick=go;t.addEventListener('paste',()=>setTimeout(go,60));
 const c=$('#pc');if(c)c.onclick=async()=>{try{const x=await navigator.clipboard.readText();if(!x.trim())throw 0;t.value=x;go()}catch(e){$('#pe').innerHTML='<div class="warnbox">เครื่องนี้ไม่ให้แอปวางเอง แตะค้างในช่องด้านบนแล้วเลือก วาง</div>';t.focus()}}}
 async function readMsg(txt){if(!window.GHParse){toast('โหลดตัวอ่านข้อความไม่สำเร็จ ปิดแล้วเปิดแอปใหม่');return}if(!fresh){const g=$('#pg');if(g)busyBtn(g,'กำลังดึงข้อมูลล่าสุด…');try{await sure()}catch(e){toast(errMsg(e));if(g)busyBtn(g);return}if(!$('#pg'))return;busyBtn(g)}const L=GHParse.parseBookings(txt,{today:today(),staff:S.users}).filter(m=>m.miss.length<6||m.b._dep);
-if(!L.length){const e=$('#pe');if(e)e.innerHTML='<div class="warnbox">อ่านข้อมูลการจองจากข้อความนี้ไม่ได้ ตรวจว่าก็อบมาครบ หรือกด "+ จองใหม่" เพื่อกรอกเอง</div>';return}
+if(!L.length){const e=$('#pe');if(e)e.innerHTML='<div class="warnbox">อ่านข้อมูลการจองจากข้อความนี้ไม่ได้ ตรวจว่าก็อบมาครบ หรือไปหน้าการจอง กด "+ จองห้องพัก" เพื่อกรอกเอง</div>';return}
 L.length===1&&!L[0].cancelled?openMsg(L[0]):msgList(L)}
 // ข้อความเรื่องการจองที่มีอยู่แล้ว เช่น แจ้งโอนมัดจำทีหลัง หรือก็อบมาซ้ำ
 const bare=n=>String(n||'').replace(/^(คุณ|นางสาว|นาย|นาง|น\.ส\.|พี่|น้อง)\s*/,'').trim(),tel=p=>String(p||'').replace(/\D/g,'').replace(/^0/,'');
@@ -692,20 +693,23 @@ function openAsked(){if(!asked||!S.me||S.me.pinNew||!hasRc())return;const [k,v]=
 if(k==='r:'&&S.receipts.some(r=>r.id===v))receiptSheet(v);else if(k==='w:'&&GHWht?.on()&&/^\d{4}-(0[1-9]|1[0-2])$/.test(v))GHWht.open(v);else if(k==='b:'&&isAdmin()&&/^\d{4}-(0[1-9]|1[0-2])-[ab]$/.test(v))billSheet(v)}
 /** เรียกทันทีที่แตะ ไฟล์ต้องเสร็จก่อนแล้ว เบราว์เซอร์จึงยอมเปิดหน้าแชร์ */
 async function shareFile(f){if(!canFile(f)){saveFile(f);return true}try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return false;saveFile(f);return true}}
-/* QR รับเงิน: รูปจากธนาคารตามต้นฉบับ ห้ามตัดหรือย่อไฟล์ ถ้าเปลี่ยนรูปให้ใช้ชื่อไฟล์ใหม่ ไม่งั้นเครื่องเดิมอาจยังแสดงรูปเก่าที่เก็บไว้ */
-const PAY_QR='pay-qr-1.png';
+/* QR รับเงิน: การ์ดจากรูปของธนาคาร ตัดแค่พื้นเขียวรอบการ์ดออก ห้ามย่อหรือเปลี่ยนสี ถ้าเปลี่ยนรูปให้ใช้ชื่อไฟล์ใหม่ ไม่งั้นเครื่องเดิมอาจยังแสดงรูปเก่าที่เก็บไว้ */
+const PAY_QR='pay-qr-1.jpg';
 const QR_IC='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-right:8px"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM19 14v1M14 19v1"/></svg>';
 let qrF=null;
 /** โหลดรูปไว้ก่อนแตะส่ง เบราว์เซอร์จึงยอมเปิดหน้าแชร์ */
 const qrFile=()=>qrF=qrF||fetch(PAY_QR).then(r=>{if(!r.ok)throw new Error('โหลดรูป QR ไม่ได้');return r.blob()}).then(b=>new File([b],'GuitarHouse-QR.'+PAY_QR.split('.').pop(),{type:b.type})).catch(e=>{qrF=null;throw e});
-function qrSheet(){openSheet(`<div class="row"><h2 class="grow">สแกนเพื่อจ่ายเงิน</h2><button type="button" class="btn" data-x>ปิด</button></div>
-<div id="qri" style="margin:12px 0;min-height:200px;text-align:center;background:#fff;border-radius:12px"><span class="mut">กำลังโหลด QR…</span></div>
-<div class="big" style="margin-bottom:0"><button type="button" class="btn p" id="qrl" disabled>💬 ส่ง QR เข้า LINE</button><button type="button" class="btn" id="qrd" disabled>บันทึกรูป</button></div>`);
-const im=$('#qri'),load=()=>qrFile().then(f=>{if(!im.isConnected)return;
-const g=new Image();g.alt='QR รับเงิน Guitar House';g.style.cssText='display:block;margin:auto;max-width:100%;max-height:66vh;object-fit:contain';g.src=PAY_QR;im.replaceChildren(g);
+/* หน้า QR เป็นหน้าเต็ม ฉากและสีจึงมาจากธีมที่เลือกอยู่เอง กรอบใช้ตัวแปรสีของธีม แต่การ์ด QR คงสีจริงเพื่อให้สแกนง่าย */
+let qrU='';
+// ความสูงแถบหัวต่างกันในแต่ละธีม ใช้ย่อการ์ดให้ปุ่มด้านล่างไม่ถูกแถบเมนูบัง
+if(window.ResizeObserver)new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',$('header').offsetHeight+'px')).observe($('header'));
+const qrImg=()=>`<img src="${qrU}" alt="QR รับเงิน บจก. กีต้าร์ เฮาส์" width="1554" height="2278">`;
+const vQr=()=>`<div class="row"><a class="btn" href="#home">‹ กลับ</a><h2 class="grow">สแกนเพื่อจ่ายเงิน</h2></div>
+<div class="qrc" id="qri">${qrU?qrImg():'<p>กำลังโหลด QR…</p>'}</div>
+<div class="big" style="margin-bottom:0"><button type="button" class="btn p" id="qrl" disabled>💬 ส่ง QR เข้า LINE</button><button type="button" class="btn" id="qrd" disabled>บันทึกรูป</button></div>`;
+function bindQr(){const im=$('#qri'),load=()=>qrFile().then(f=>{qrU=qrU||URL.createObjectURL(f);if(!im.isConnected)return;if(!im.querySelector('img'))im.innerHTML=qrImg();
 for(const [id,go] of [['#qrl',shareFile],['#qrd',keepFile]]){const b=$(id);b.disabled=false;b.onclick=()=>go(f)}
-},()=>{if(!im.isConnected)return;im.innerHTML='<p style="margin:0;padding:60px 0 12px;color:#333">โหลดรูป QR ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่</p><button type="button" class="btn">ลองใหม่</button>';im.querySelector('button').onclick=load});
-load()}
+},()=>{if(!im.isConnected)return;im.innerHTML='<p>โหลดรูป QR ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่<br><button type="button" class="btn">ลองใหม่</button></p>';im.querySelector('button').onclick=load});load()}
 // iPhone ไม่มีโฟลเดอร์ดาวน์โหลดสำหรับแอปบนหน้าจอ จึงเปิดหน้าแชร์ให้เลือก "บันทึกไปยังไฟล์"
 const keepFile=f=>IOS&&canFile(f)?shareFile(f):(saveFile(f),Promise.resolve(true));
 async function openReceipt(pid,bid){try{await sure();if(!rcOf(pid))await api('issueReceipts',{ids:[pid]});const r=rcOf(pid);if(!r)throw new Error('ไม่พบการรับเงินนี้');receiptSheet(r.id,bid)}catch(e){toast(errMsg(e))}}
@@ -876,7 +880,7 @@ m.querySelectorAll('[data-al]').forEach(x=>x.ontoggle=()=>{(S.alOpen=S.alOpen||{
 if(S.tab==='summary'&&GHStats){GHStats.bind(m,render,()=>{S.statErr='';loadStats();render()});if(!S.statErr)loadStats()}
 drawInbox();GHWht?.bind(m);
 m.querySelectorAll('[data-bill]').forEach(x=>x.onclick=async()=>{busyBtn(x,'กำลังเปิด…');try{await sure();billSheet(x.dataset.bill)}catch(e){toast(errMsg(e))}busyBtn(x)});
-const qb=$('#qrb');if(qb)qb.onclick=qrSheet;
+if(S.tab==='qr')bindQr();else if(S.tab==='home')qrFile().catch(()=>{}); // โหลดรูปไว้ล่วงหน้า กดแล้วขึ้นทันที
 m.querySelectorAll('#lnb').forEach(x=>x.onclick=()=>pasteForm(''));
 m.querySelectorAll('#nb').forEach(x=>x.onclick=()=>bookingForm(S.tab==='cal'?{checkIn:S.cd,checkOut:addDays(S.cd,1)}:undefined,true));
 m.querySelectorAll('#nv').forEach(x=>x.onclick=()=>GHEvents.form(S.tab==='cal'?{date:S.cd}:undefined));
