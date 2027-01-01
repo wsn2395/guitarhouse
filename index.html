@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" data-pal="water" data-look="full">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#2b1a12">
+<meta name="theme-color" content="#8ccdf8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Guitar House">
@@ -15,18 +15,13 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Kanit:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE: calm, practical front-desk book for a small family guesthouse; big touch targets, Thai first.
-   IDEA: the counter ledger of a guitar-themed house: rosewood cover, spruce-coloured pages.
-   PICTURE: the working app itself; a sound-hole mark in the rosewood header band.
+   IDEA: a guitar-themed house by the river: each theme is a small scene drawn behind the header.
+   PICTURE: the working app itself; a sound-hole mark in the header.
    COLOUR THEMES: each [data-pal] below sets the same variables; an accent (--acc) to pair with the main colour, and its own tints of the same
    meanings: green free or done, amber few or waiting, red full or cancelled. Income and expense text colours are shared.
-   COLOUR/TYPE: rosewood #2b1a12 band, warm page, mahogany action colour, honey accent; Kanit titles, IBM Plex Sans Thai body.
+   COLOUR/TYPE: sky and water is the default theme; Kanit titles, IBM Plex Sans Thai body.
    LAYOUT: one column up to 640px, bottom tab bar, sheets slide up for forms. */
-:root{color-scheme:light dark;outline-color:var(--hd)}
-:root,[data-pal=rosewood]{--hd:#2b1a12;--hdInk:#f6e9da;--hdMut:#d9b98f;--hdBtn:#4a2c1c;--bg:light-dark(#f6f1ea,#16110e);--card:light-dark(#fff,#221a15);--ink:light-dark(#1f1712,#f3ebe3);--mut:light-dark(#6f6259,#b3a499);--line:light-dark(#e6dcd1,#3a2e26);--pri:light-dark(#8c3b14,#ef9a5f);--priInk:light-dark(#fff,#1a0f08);--acc:#e2a43a;--accInk:#2b1a12;--hole:#5a3320;--in:light-dark(#1d7048,#6fd6a2);--out:light-dark(#a8291f,#ff9488);--soft:light-dark(#f1e7dc,#2c221c);--free:light-dark(#e3f3ea,#183528);--okB:light-dark(#d8f0e2,#173a28);--warnB:light-dark(#fde7c4,#4a3616);--cxB:light-dark(#f6d6d3,#47201c)}
-[data-pal=charcoal]{--hd:light-dark(#26282c,#121315);--hdInk:#fff;--hdMut:#fff;--hdBtn:#ff9f6b;--acc:#ff9f6b;--accInk:#3a1703;--hole:light-dark(#26282c,#121315);--band:light-dark(#ff9f6b,#3b2a22);--bandInk:light-dark(#3a1703,#ffb388);--nv:light-dark(#141518,#0a0b0c);--nvInk:light-dark(#c3c5ca,#a9abb0);--bg:light-dark(#f4f4f4,#17181a);--card:light-dark(#fafafa,#1f2124);--ink:light-dark(#1c1d20,#ececec);--mut:light-dark(#5d5f63,#acaeb3);--line:light-dark(#e0e0e0,#373a3f);--pri:light-dark(#26282c,#ff9f6b);--priInk:light-dark(#fff,#3a1703);--soft:light-dark(#ececec,#2b2e32);--free:light-dark(#e4f2e9,#1c3128);--okB:light-dark(#d0e9da,#234034);--warnB:light-dark(#fbe2b6,#4d3a1a);--cxB:light-dark(#f6d0cb,#542a25)}
-[data-pal=wood]{--hd:light-dark(#5a3320,#20130c);--hdInk:#fff;--hdMut:#fff;--hdBtn:#f0b95a;--acc:#f0b95a;--accInk:#35210a;--hole:light-dark(#5a3320,#20130c);--band:light-dark(#f0b95a,#4a321f);--bandInk:light-dark(#35210a,#f5cb80);--nv:light-dark(#3b1f12,#150b06);--nvInk:light-dark(#dfc7b6,#bba896);--bg:light-dark(#f8f0e2,#241610);--card:light-dark(#fdf8ef,#2d1d14);--ink:light-dark(#2b1a12,#f1e6da);--mut:light-dark(#6a594d,#bfad9c);--line:light-dark(#e8dac5,#4a3528);--pri:light-dark(#5a3320,#f0b95a);--priInk:light-dark(#fff,#35210a);--soft:light-dark(#f4e6cf,#3c291d);--free:light-dark(#e4f2e9,#1c3128);--okB:light-dark(#d0e9da,#234034);--warnB:light-dark(#fbe2b6,#4d3a1a);--cxB:light-dark(#f6d0cb,#542a25)}
-[data-pal=river]{--hd:light-dark(#14557f,#0c1e2c);--hdInk:#fff;--hdMut:#fff;--hdBtn:#ffc95c;--acc:#ffc95c;--accInk:#33240a;--hole:light-dark(#14557f,#0c1e2c);--band:light-dark(#ffc95c,#24425a);--bandInk:light-dark(#33240a,#ffd98c);--nv:light-dark(#0d3a58,#07131d);--nvInk:light-dark(#bcd6e6,#a9bac7);--bg:light-dark(#f8f1e1,#102433);--card:light-dark(#fffaf0,#182d3d);--ink:light-dark(#10283a,#e8eef3);--mut:light-dark(#4d5c66,#aebdc9);--line:light-dark(#e8dcc3,#31495b);--pri:light-dark(#14557f,#ffc95c);--priInk:light-dark(#fff,#33240a);--soft:light-dark(#f6e6c4,#223a4c);--free:light-dark(#e4f2e9,#1c3128);--okB:light-dark(#d0e9da,#234034);--warnB:light-dark(#fbe2b6,#4d3a1a);--cxB:light-dark(#f6d0cb,#542a25)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;outline-color:var(--hd);--in:#1d7048;--out:#a8291f}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:Kanit,"IBM Plex Sans Thai",sans-serif;font-weight:600;line-height:1.15;margin:0}
@@ -101,13 +96,13 @@ a{color:var(--pri)}
 #th{flex:none;width:44px;height:44px;margin:-4px -6px -4px auto;border:0;border-radius:50%;background:none;color:var(--hdInk);display:grid;place-items:center;cursor:pointer}#th svg{width:26px;height:26px}#role:not([hidden])+#th{margin-left:-6px}#th:focus-visible,.role:focus-visible,.pl:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media(max-width:359px){.hd{gap:8px}.hd h1{font-size:18px}.hd small{font-size:11px}.role{flex:none;font-size:12px;padding:6px 9px}}
 .pls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
-.pl{font:inherit;font-weight:600;padding:0;overflow:hidden;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);cursor:pointer;text-align:left}.pl[aria-pressed=true]{border-color:var(--pri)}
+.pl{display:flex;flex-direction:column;align-items:stretch;font:inherit;font-weight:600;padding:0;overflow:hidden;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);cursor:pointer;text-align:left}.pl[aria-pressed=true]{border-color:var(--pri)}
 .pl .h{display:block;height:30px;background:var(--hd);border-bottom:5px solid var(--acc)}.pl .b{display:flex;align-items:center;gap:8px;padding:10px;min-height:48px}.pl .b i{width:22px;height:22px;border-radius:50%;background:var(--pri);color:var(--priInk);flex:none;display:grid;place-items:center;font-style:normal;font-size:14px}
 /* ธีมฉาก: มีแบบสว่างอย่างเดียว ลวดลายอยู่ที่แถบหัวและขอบแถบเมนู พื้นที่ใต้แถบหัวเรียบเพื่อให้อ่านง่าย รูปทั้งหมดเป็น SVG เล็ก ๆ ในไฟล์นี้ */
 [data-pal=uni2]{--on:#3b1a5c;--ink:#35184f;--mut:#675080;--card:#ffffff;--bg:#faf5ff;--line:#eadcf8;--soft:#f3e8ff;--hd:#f3e6ff;--acc:#ff9fd0;--accInk:#4a0f33;--band:#d6efff;--bandInk:#173a58;--nv:#ffffff;--nvInk:#675080;--nvOn:#a82a80;--hole:#7a35bd;--pri:#8a3fd1;--priInk:#fff;--hdInk:#3b1a5c;--hdMut:#3b1a5c;--thC:#3b1a5c;--hdBtn:#ff9fd0;--onL:#ffffff00;--onC:#ffffffd9;--free:#dff5e6;--okB:#c6efd4;--warnB:#ffe3a8;--cxB:#ffcfcb;--art:linear-gradient(90deg,#ffc4e1,#dcc6ff 38%,#bfe0ff 70%,#c2f5e3)}
 [data-pal=water]{--hd:#8ccdf8;--hdInk:#06303f;--on:#06303f;--acc:#ffd65c;--accInk:#3a2900;--band:#0f6e86;--bandInk:#fff;--nv:#0b5a73;--nvInk:#d3eef3;--nvOn:#ffd65c;--hole:#0b5a73;--bg:#effafb;--card:#ffffff;--ink:#06303f;--mut:#456370;--line:#d3ecef;--pri:#0f6e86;--priInk:#fff;--soft:#e0f5f7;--hdMut:#06303f;--thC:#06303f;--hdBtn:#ffd65c;--onL:#ffffff00;--onC:#ffffffd9;--free:#dff5e6;--okB:#c6efd4;--warnB:#ffe3a8;--cxB:#ffcfcb;--art:linear-gradient(#8ccdf8,#dcf3ff)}
 [data-pal=dusk]{--hd:#ffbe78;--hdInk:#3d0f33;--on:#fff;--acc:#ffb45c;--accInk:#40180a;--band:#ffc2a0;--bandInk:#4a1430;--nv:#241a4d;--nvInk:#d5c9ec;--nvOn:#ffb45c;--hole:#5a2a63;--bg:#fff4ee;--card:#fffdfb;--ink:#32123c;--mut:#6d5273;--line:#f3dcd6;--pri:#7a3a86;--priInk:#fff;--soft:#fde9e0;--hdMut:#3d0f33;--thC:#3d0f33;--hdBtn:#ffb45c;--onL:#ffffff73;--onC:#7c5596;--free:#dff5e6;--okB:#c6efd4;--warnB:#ffe3a8;--cxB:#ffcfcb;--art:linear-gradient(#ffbe78,#ff9a86 60%,#f48bb0)}
-[data-pal=forest]{--hd:#f3e7b8;--hdInk:#23331a;--on:#fff;--acc:#f6ad45;--accInk:#3a1d05;--band:#f3cf6a;--bandInk:#3a2708;--nv:#43291a;--nvInk:#e8d5c0;--nvOn:#f8c265;--hole:#43291a;--bg:#faf5e6;--card:#fffdf6;--ink:#23301c;--mut:#5a634d;--line:#e9e0c6;--pri:#a8481f;--priInk:#fff;--soft:#f3ecd4;--hdMut:#23331a;--thC:#23331a;--hdBtn:#f6ad45;--onL:#ffffff73;--onC:#ffffff24;--free:#dff5e6;--okB:#c6efd4;--warnB:#ffe3a8;--cxB:#ffcfcb;--art:linear-gradient(#f3e7b8,#fbf3d6)}
+[data-pal=forest]{--hd:#f3e7b8;--hdInk:#23331a;--on:#fff;--acc:#f6ad45;--accInk:#3a1d05;--band:#f3cf6a;--bandInk:#3a2708;--nv:#43291a;--nvInk:#e8d5c0;--nvOn:#f8c265;--hole:#43291a;--bg:#faf5e6;--card:#fffdf6;--ink:#23301c;--mut:#5a634d;--line:#e9e0c6;--pri:#a8481f;--priInk:#fff;--soft:#f3ecd4;--hdMut:#23331a;--thC:#23331a;--hdBtn:#f6ad45;--onL:#ffffff73;--onC:#ffffff24;--free:#dff5e6;--okB:#c6efd4;--warnB:#ffe3a8;--cxB:#ffcfcb;--art:linear-gradient(90deg,#d9822b,#e3b336 35%,#8fb646 65%,#3a7a46)}
 [data-pal=night]{--hd:#10163f;--hdInk:#fff;--on:#fff;--acc:#ffe7a8;--accInk:#2e2606;--band:#cfcbff;--bandInk:#1d1a4a;--nv:#0a0d2b;--nvInk:#bcbfe0;--nvOn:#ffe7a8;--hole:#10163f;--bg:#f4f3ff;--card:#fdfcff;--ink:#1a1a40;--mut:#5a5a80;--line:#dfdcf5;--pri:#3d3a96;--priInk:#fff;--soft:#e9e7ff;--hdMut:#fff;--thC:#fff;--hdBtn:#ffe7a8;--onL:#ffffff73;--onC:#ffffff24;--free:#dff5e6;--okB:#c6efd4;--warnB:#ffe3a8;--cxB:#ffcfcb;--art:linear-gradient(#10163f,#3b2f78)}
 [data-pal=bark]{--hd:#cfc2b1;--hdInk:#2a2019;--on:#2a2019;--acc:#56742a;--accInk:#fff;--band:#d3dfae;--bandInk:#2b3a12;--nv:#4a3d33;--nvInk:#e3d9cd;--nvOn:#cfe394;--hole:#4a3d33;--bg:#f8f5ef;--card:#fffefb;--ink:#2a2019;--mut:#62564b;--line:#e5dccf;--pri:#56742a;--priInk:#fff;--soft:#efe8dc;--hdMut:#2a2019;--thC:#2a2019;--hdBtn:#56742a;--onL:#ffffff00;--onC:#ffffffd9;--free:#dff5e6;--okB:#c6efd4;--warnB:#ffe3a8;--cxB:#ffcfcb;--art:repeating-linear-gradient(95deg,#cfc2b1 0 9px,#a8957f 9px 12px)}
 /* สีเต็มจอ: พื้นหลังเป็นสีธีมทั้งหน้า ของที่อยู่นอกการ์ดใช้ตัวหนังสือขาว ในการ์ดกลับไปใช้สีของการ์ด */
@@ -130,11 +125,9 @@ html[data-pal=uni2] .hd{position:relative}html[data-pal=uni2] .hd:before{content
 </style>
 <script>
 // ธีมสีจำไว้ในเครื่องนี้เท่านั้น ใส่ก่อนวาดหน้า สีจะได้ไม่กะพริบตอนเปิดแอป
-const GHTheme={pals:[['rosewood','ไม้โรสวูด'],['river','น้ำเงินแม่น้ำ','full'],['wood','น้ำตาลไม้','full'],['charcoal','ดำถ่าน','full'],['uni2','ยูนิคอร์น','full',1],['water','ท้องฟ้าและสายน้ำ','full',1],['dusk','อาทิตย์ตกและสายน้ำ','full',1],['forest','ป่าเบญจพรรณ','full',1],['night','ท้องฟ้ายามค่ำคืน','full',1],['bark','เปลือกไม้','full',1]],modes:[['auto','ตามเครื่อง'],['light','สว่าง'],['dark','มืด']],pal:'rosewood',mode:'auto',
-set(p,m){const ok=(L,v)=>L.some(x=>x[0]===v);if(ok(this.pals,p))this.pal=p;if(ok(this.modes,m))this.mode=m;const r=document.documentElement;r.dataset.pal=this.pal;const [,,k,sc]=this.pals.find(x=>x[0]===this.pal);if(k)r.dataset.look=k;else delete r.dataset.look;const t=sc?'light':this.mode;if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;
-document.querySelector('meta[name=theme-color]').content=getComputedStyle(r).outlineColor}};
-matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change',()=>GHTheme.set());
-{let p,m;try{p=localStorage.getItem('gh_pal');m=localStorage.getItem('gh_mode')}catch(e){}GHTheme.set(p,m)}
+const GHTheme={pals:[['water','ท้องฟ้าและสายน้ำ'],['dusk','อาทิตย์ตกและสายน้ำ'],['night','ท้องฟ้ายามค่ำคืน'],['forest','ป่าเบญจพรรณ'],['bark','เปลือกไม้'],['uni2','ยูนิคอร์น']],pal:'water',
+set(p){if(this.pals.some(x=>x[0]===p))this.pal=p;const r=document.documentElement;r.dataset.pal=this.pal;document.querySelector('meta[name=theme-color]').content=getComputedStyle(r).outlineColor}};
+{let p;try{p=localStorage.getItem('gh_pal')}catch(e){}GHTheme.set(p)}
 </script>
 </head>
 <body>
@@ -303,11 +296,10 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch((
 
 /* ---------- ธีมสี ---------- */
 function themeSheet(){openSheet(`<div class="row"><h2 class="grow">ธีมสี</h2><button type="button" class="btn" id="tx">ปิด</button></div><p class="mut" style="margin:6px 0 0">แตะสีที่ชอบ เปลี่ยนเฉพาะเครื่องนี้ ไม่กระทบคนอื่น</p>
-<div class="pls">${GHTheme.pals.map(([k,l])=>`<button type="button" class="pl" data-pal="${k}"><span class="h"></span><span class="b"><i></i>${l}</span></button>`).join('')}</div>
-<label>ความสว่าง</label><div class="seg">${GHTheme.modes.map(([k,l])=>`<button type="button" class="btn" data-mode="${k}">${l}</button>`).join('')}</div><p class="mut" id="mdn" hidden>ธีมนี้มีแบบเดียว เลือกความสว่างไม่ได้</p>`);
-const s=$('#sh'),P=s.querySelectorAll('[data-pal]'),M=s.querySelectorAll('[data-mode]');
-const mark=()=>{const sc=!!GHTheme.pals.find(x=>x[0]===GHTheme.pal)[3];P.forEach(x=>{const on=x.dataset.pal===GHTheme.pal;x.setAttribute('aria-pressed',on);x.querySelector('i').textContent=on?'✓':''});M.forEach(x=>{const on=x.dataset.mode===GHTheme.mode;x.setAttribute('aria-pressed',on);x.classList.toggle('on',on);x.disabled=sc});$('#mdn').hidden=!sc};
-P.forEach(x=>x.onclick=()=>{GHTheme.set(x.dataset.pal);store.set('gh_pal',GHTheme.pal);mark()});M.forEach(x=>x.onclick=()=>{GHTheme.set('',x.dataset.mode);store.set('gh_mode',GHTheme.mode);mark()});
+<div class="pls">${GHTheme.pals.map(([k,l])=>`<button type="button" class="pl" data-pal="${k}"><span class="h"></span><span class="b"><i></i>${l}</span></button>`).join('')}</div>`);
+const s=$('#sh'),P=s.querySelectorAll('[data-pal]');
+const mark=()=>P.forEach(x=>{const on=x.dataset.pal===GHTheme.pal;x.setAttribute('aria-pressed',on);x.querySelector('i').textContent=on?'✓':''});
+P.forEach(x=>x.onclick=()=>{GHTheme.set(x.dataset.pal);store.set('gh_pal',GHTheme.pal);mark()});
 $('#tx').onclick=closeSheet;mark()}
 $('#th').onclick=themeSheet;
 
