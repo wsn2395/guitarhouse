@@ -400,8 +400,8 @@ ${roomBoard(d)}
 ${late.length?`<div class="card"><h3>เลยวันเข้าพักแต่ยังไม่เช็คอิน (${late.length})</h3>${list(late,'')}</div>`:''}
 <div class="card"><h3>มัดจำยังไม่ครบ 50% (${nodep.length})</h3>${list(nodep,'รับมัดจำครบทุกการจองแล้ว')}</div>
 <p class="mut" style="text-align:center"><button class="btn" id="rf">รีเฟรชข้อมูล</button> ${'pinNew'in S.me?'<button class="btn" id="cp">เปลี่ยน PIN</button> ':''}<button class="btn" id="tc">ธีมสี</button> <button class="btn" id="lo">ออกจากระบบ</button></p>`}
-/** ปุ่มลงรายการใหม่ อยู่บนสุดของหน้าการจองที่เดียว หน้าแรกไม่มี */
-function newBtns(){const out=`<button class="btn" data-ne="${TOUT}"`;return hasEv()?`<div class="big" style="margin-bottom:10px"><button class="btn p" id="nb">+ จองห้องพัก</button><button class="btn p" id="nv">+ จองจัดงาน</button></div>${out} style="width:100%;min-height:54px;margin-bottom:14px">+ รายจ่าย</button>`:`<div class="big"><button class="btn p" id="nb">+ จองห้องพัก</button>${out}>+ รายจ่าย</button></div>`}
+/** ปุ่มจองใหม่ อยู่บนสุดของหน้าการจอง หน้าแรกไม่มี ส่วนรายจ่ายลงที่หน้ารายรับ-จ่าย */
+function newBtns(){return hasEv()?'<div class="big"><button class="btn p" id="nb">+ จองห้องพัก</button><button class="btn p" id="nv">+ จองจัดงาน</button></div>':'<button class="btn p" id="nb" style="width:100%;min-height:58px;margin-bottom:14px">+ จองห้องพัก</button>'}
 function vBookings(){const ev=hasEv()&&S.bk==='ev',seg=newBtns()+(hasEv()?`<div class="seg" style="margin-bottom:12px">${[['','ห้องพัก'],['ev','สถานที่จัดงาน']].map(([k,l])=>`<button class="btn ${(ev?'ev':'')===k?'on':''}" data-bk="${k}">${l}</button>`).join('')}</div>`:'');
 if(ev)return seg+`<h2 style="margin-bottom:10px">สถานที่จัดงาน</h2>`+GHEvents.view();
 return seg+`<h2 style="margin-bottom:10px">การจอง</h2>
