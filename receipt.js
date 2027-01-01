@@ -39,7 +39,7 @@ const sub=r2(L.reduce((t,x)=>t+x.a,0)),disc=Number(s.discount)||0;
 if(L.every(x=>Math.abs(x.q*x.p-x.a)<.005)&&Math.abs(sub-disc-amt)<.005)return{head:'วัน'+DAY[new Date(utc(s.checkIn)).getUTCDay()]+'ที่ '+dateTh(s.checkIn),L,sub,disc,total:amt}}
 const nm=[...U.map(u=>u.name),...(xb?['เตียงเสริม '+xb+' เตียง']:[]),...XT.map(t=>t.name+' '+t.c+' '+t.u)].join(', ')||'ค่าห้องพัก';
 const full=total>0&&before+amt>=total-.005;
-const d=full&&!before?nm:full?nm+'ส่วนที่เหลือ':r.kind==='มัดจำ'?'มัดจำ'+nm:'ชำระบางส่วน '+nm;
+const d=full&&!before?nm:full?nm+' ส่วนที่เหลือ':r.kind==='มัดจำ'?'มัดจำ'+nm:'ชำระบางส่วน '+nm;
 const each=U.length===1&&!xa&&n>0&&Number.isInteger(Math.round(amt*100)/n);
 return{head:'',L:[each?{d,q:n,u:'คืน',p:r2(amt/n),a:amt}:{d:d+(n>1?' ('+n+' คืน)':''),q:1,u:'รายการ',p:amt,a:amt}],sub:amt,disc:0,total:amt}}
 
@@ -84,11 +84,19 @@ const box=(x,y,w,h)=>{g.strokeStyle=NAVY;g.lineWidth=1.5;g.beginPath();g.roundRe
 const dots=(x,y,nx,ny,dx,dy,r)=>{g.fillStyle=TAN;for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){g.beginPath();g.arc(x+i*dx,y+j*dy,r,0,7);g.fill()}};
 const shape=(a,x,y,w,c)=>{if(!a)return;g.save();g.translate(x,y);g.scale(w/a.w,w/a.w);g.fillStyle=c;g.fill(new Path2D(a.d),'evenodd');g.restore()};
 return{c,g,T,line,box,dots,shape}}
-/** ตัดบรรทัดที่ช่องว่างก่อน ถ้าคำเดียวยาวเกินค่อยตัดกลางคำ */
-function wrap(g,t,w,size){g.font='400 '+size+'px '+FONT;const out=[];
-for(const para of String(t).split('\n')){let cur='';const seg=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter('th',{granularity:'word'}).segment(para)].map(x=>x.segment):para.split(/(?<=\s)/);
-for(const s of seg){if(cur&&wide(g.font,(cur+s).trimEnd())>w){out.push(cur.trim());cur=s.trimStart()}else cur+=s}
+/** ขึ้นบรรทัดใหม่ระหว่างคำ ไม่ให้วงเล็บหรือจุลภาคหลุดไปขึ้นต้นบรรทัด คำเดียวที่ยาวเกินช่องจึงตัดกลางคำ */
+function pieces(t){const out=[];
+for(const x of t.match(/[\u0E00-\u0E7F]+|\s+|[^\u0E00-\u0E7F\s]+/g)||[])for(const k of /[\u0E00-\u0E7F]/.test(x)&&window.Intl&&Intl.Segmenter?[...new Intl.Segmenter('th',{granularity:'word'}).segment(x)].map(y=>y.segment):[x]){
+const last=out.length-1;if(last>=0&&(/^[,.)\]%:;!?…/–-]/.test(k)||/[([/–-]$/.test(out[last]))&&/\S/.test(k)&&/\S$/.test(out[last]))out[last]+=k;else out.push(k)}
+return out}
+function wrap(g,t,w,size){g.font='400 '+size+'px '+FONT;const out=[],over=x=>wide(g.font,x.trimEnd())>w;
+for(const para of String(t).split('\n')){let cur='';
+for(const k of pieces(para)){if(!over(cur+k)){cur+=k;continue}
+if(cur.trim())out.push(cur.trim());cur=k.trimStart();
+if(over(cur)){const ch=cur.match(/[\s\S][\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]*/gu)||[];cur='';for(const c of ch){if(cur&&over(cur+c)){out.push(cur);cur=c}else cur+=c}}}
 out.push(cur.trim())}return out}
+/** ลดขนาดตัวอักษรทีละนิดจนทุกบรรทัดลงในความสูงที่มี: lay(ขนาด) คืนรายการบรรทัด */
+function fit(lay,size,high,gap){for(let z=size;;z-=.5){const L=lay(z);if(L.length*z*gap<=high||z<=7)return{z,L}}}
 function header(p,art,title){p.shape(art.logo,55,70,195,'#000');(art.head||[]).forEach((t,i)=>p.T(t,270,146+i*18.7,{s:14}));p.T(title,802,164,{s:32,b:1,c:NAVY,a:'center',w:300});p.dots(993,83,3,7,17,19.7,5)}
 function tick(p){p.dots(35,1418,12,3,23.6,23.7,7)}
 
@@ -96,15 +104,13 @@ function tick(p){p.dots(35,1418,12,3,23.6,23.7,7)}
 function draw(r,names,art,o={}){
 const p=page(),{g,T,line}=p,D=lines(r,names),s=r.snap||{},n=nightsOf(s);header(p,art,'ใบเสร็จรับเงิน');
 p.box(69,238,484,142);p.box(578,240,395,140);
-const cust=[];wrap(g,'ชื่อลูกค้า : '+(r.name||''),460,16.5).slice(0,2).forEach(t=>cust.push(t));
-const ad=wrap(g,'ที่อยู่ : '+(r.address||''),460,16.5).slice(0,3);cust.push(...ad,'เลขประจำตัวผู้เสียภาษี : '+(r.taxId||''),'เบอร์โทร : '+(r.phone||''));
-const gap=Math.min(23.2,118/cust.length);cust.forEach((t,i)=>T(t,82,270+i*gap,{s:Math.min(16.5,gap*.78),w:460}));
+const cu=fit(z=>['ชื่อลูกค้า : '+(r.name||''),'ที่อยู่ : '+(r.address||''),'เลขประจำตัวผู้เสียภาษี : '+(r.taxId||''),'เบอร์โทร : '+(r.phone||'')].flatMap(t=>wrap(g,t,460,z)),16.5,118,1.28);
+const gap=Math.min(23.2,118/cu.L.length);cu.L.forEach((t,i)=>T(t,82,270+i*gap,{s:cu.z}));
 T('เลขที่ : '+r.no,590,271,{s:16,b:1});T('วันที่ : '+dateTh(r.date),590,309,{s:15.5});T(s.ev?'วันที่จัดงาน : '+dateTh(s.date):(s.rooms||[]).includes('MONTH')?'วันเริ่มเช่า : '+dateTh(s.checkIn)+' ('+monthsOf(s)+' เดือน)':'วันที่เข้าพัก : '+dateTh(s.checkIn)+(n>1?' ('+n+' คืน)':''),590,347,{s:15.5,w:370});
 // ตาราง
 const X=[70,165,586,683,773,877,991],top=428,hh=56,bot=1049,rows=[];
-if(D.head)rows.push([null,D.head]);else rows.push([null,'']);
-D.L.forEach((l,i)=>{const t=wrap(g,l.d,405,16);t.forEach((x,j)=>rows.push(j?[null,x]:[i+1,x,l]))});
-const cnt=Math.max(16,rows.length),rh=(bot-top-hh)/cnt,fs=Math.min(16,rh*.5);
+const tb=fit(z=>[...wrap(g,D.head||'',405,z).map(t=>[null,t]),...D.L.flatMap((l,i)=>wrap(g,l.d,405,z).map((x,j)=>j?[null,x]:[i+1,x,l]))],16,bot-top-hh,1.5);rows.push(...tb.L);
+const cnt=Math.max(16,rows.length),rh=(bot-top-hh)/cnt,fs=tb.z;
 g.fillStyle=NAVY;g.fillRect(70,top,921,hh);
 [['ลำดับที่','Item'],['รายการ','Description'],['จำนวน','Quantity'],['หน่วย','Unit'],['ราคา/หน่วย','Unit Price'],['จำนวนเงิน','Amount']].forEach(([a,b],i)=>{const x=(X[i]+X[i+1])/2;T(a,x,top+22,{s:15.5,b:1,c:'#fff',a:'center'});T(b,x,top+44,{s:15.5,i:1,c:'#fff',a:'center'})});
 rows.forEach(([i,t,l],k)=>{const y=top+hh+rh*(k+.5)+fs*.36,M=c=>(X[c]+X[c+1])/2;if(i)T(String(i),M(0),y,{s:fs,a:'center'});T(t,170,y,{s:fs});
@@ -122,14 +128,18 @@ tick(p);
 if(r.status==='ยกเลิก'){g.save();g.translate(538,760);g.rotate(-.5);g.globalAlpha=.25;T('ยกเลิก',0,60,{s:190,b:1,c:'#c00',a:'center'});g.restore()}
 return p.c}
 
-/** หน้าปกรวมบิล: rows [{no,date,name,desc,method,amount,void}], notes ข้อความใต้ตาราง คืน canvas หลายหน้าถ้ารายการเยอะ */
+/** หน้าปกรวมบิล: rows [{no,date,name,desc,method,amount,void}], notes ข้อความใต้ตาราง ข้อความยาวขึ้นบรรทัดใหม่ในช่อง คืน canvas หลายหน้าถ้ารายการเยอะ */
 function cover(title,rows,sums,notes,art){
-const PER=30,pages=Math.max(1,Math.ceil(rows.length/PER)),out=[],X=[70,178,276,560,770,880,991],A=['left','left','left','left','left','right'];
-for(let k=0;k<pages;k++){const p=page(),{T,line}=p;header(p,art,'สรุปใบเสร็จรับเงิน');T(title,70,262,{s:21,b:1,c:NAVY});T('หน้า '+(k+1)+'/'+pages,991,262,{s:14,a:'right'});
-p.g.fillStyle=NAVY;p.g.fillRect(70,285,921,32);['เลขที่','วันที่','ลูกค้า','รายการ','ช่องทาง','จำนวนเงิน'].forEach((t,i)=>T(t,A[i]==='right'?985:X[i]+6,307,{s:14,b:1,c:'#fff',a:A[i]}));
-const R=rows.slice(k*PER,(k+1)*PER);R.forEach((r,i)=>{const y=317+27*(i+1),c=r.void?'#999':'#111';[r.no,r.date,r.name,r.desc,r.void?'ยกเลิก':r.method,r.void?'-':money(r.amount)].forEach((t,j)=>{let s=String(t||'');const f='400 13.5px '+FONT,w=X[j+1]-X[j]-12;if(wide(f,s)>w){const ch=[...s];let a=1,b=ch.length;while(a<b){const m=Math.ceil((a+b)/2);wide(f,ch.slice(0,m).join('')+'…')>w?b=m-1:a=m}s=ch.slice(0,a).join('')+'…'}T(s,A[j]==='right'?985:X[j]+6,y-8,{s:13.5,c,a:A[j]})});line(70,y,991,y,GRID,1)});
-if(k===pages-1){let y=317+27*R.length+34;sums.forEach(([a,b],i)=>{T(a,860,y,{s:i?14:17,b:!i,a:'right'});T(b,985,y,{s:i?14:17,b:!i,a:'right'});y+=i?22:28});notes.forEach(t=>{T(t,70,y,{s:13,c:'#555',w:921});y+=20})}
-out.push(p.c)}return out}
+const X=[70,170,262,464,735,893,991],A=['left','left','left','left','left','right'],TOP=317,BOT=1440,LH=19,S=13.5,P=[];
+let p=page();const g=p.g,R=rows.map(r=>{const c=[r.no,r.date,r.name,r.desc,r.void?'ยกเลิก':r.method,r.void?'-':money(r.amount)].map((t,j)=>wrap(g,t||'',X[j+1]-X[j]-12,S));return{r,c,h:Math.max(...c.map(x=>x.length))*LH+8}});
+const N=notes.flatMap(t=>wrap(g,t,921,13)),foot=34+28+22*(sums.length-1)+20*N.length;
+let y=TOP,pg=[];for(const x of R){if(pg.length&&y+x.h>BOT){P.push(pg);pg=[];y=TOP}pg.push(x);y+=x.h}
+P.push(pg);if(pg.length&&y+foot>BOT)P.push([]);
+return P.map((L,k)=>{if(k)p=page();const{T,line}=p;header(p,art,'สรุปใบเสร็จรับเงิน');T(title,70,262,{s:21,b:1,c:NAVY});T('หน้า '+(k+1)+'/'+P.length,991,262,{s:14,a:'right'});let y=TOP;
+if(L.length||!k){p.g.fillStyle=NAVY;p.g.fillRect(70,285,921,32);['เลขที่','วันที่','ลูกค้า','รายการ','ช่องทาง','จำนวนเงิน'].forEach((t,i)=>T(t,A[i]==='right'?985:X[i]+6,307,{s:14,b:1,c:'#fff',a:A[i]}))}
+for(const{r,c,h}of L){c.forEach((v,j)=>v.forEach((t,i)=>T(t,A[j]==='right'?985:X[j]+6,y+19+i*LH,{s:S,c:r.void?'#999':'#111',a:A[j]})));y+=h;line(70,y,991,y,GRID,1)}
+if(k===P.length-1){y+=34;sums.forEach(([a,b],i)=>{T(a,860,y,{s:i?14:17,b:!i,a:'right'});T(b,985,y,{s:i?14:17,b:!i,a:'right'});y+=i?22:28});N.forEach(t=>{T(t,70,y,{s:13,c:'#555'});y+=20})}
+return p.c})}
 
 /* ---------- ไฟล์ ---------- */
 const jpg=(c,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('สร้างรูปไม่สำเร็จ')),'image/jpeg',q||.92));
