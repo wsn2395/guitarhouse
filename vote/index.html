@@ -49,11 +49,12 @@ h2{font-size:19px;margin-bottom:10px}
 <dialog id="big"></dialog>
 <script>
 const API='https://script.google.com/macros/s/AKfycbwo5JgJZeo_FjhwqTDVRFvXKgcXjg9C2FRjvF9HCN9VnTozaRfPI62eMnsMItvni7N25A/exec';
-const COLORS=[["ก", "ขาว", "#FFFFFF", "#FFFFFF", "#111111"], ["ข", "น้ำตาล", "#8A5230", "#4A2513", "#FFF0D2"], ["ค", "เขียวเข้ม", "#1F6B4A", "#0B3B2A", "#FFF0D2"], ["จ", "เขียวมะกอก", "#8A8F3C", "#535A1E", "#FFF6DC"], ["ฉ", "ครีม", "#FFF3DA", "#F3DDB3", "#4A2513"], ["ซ", "เหลืองทอง", "#FFD84A", "#FFB320", "#3A1408"]];
+const COLORS=[["ก", "ขาว", "#FFFFFF", "#FFFFFF", "#111111"], ["ห", "ขาว ตัวกรม", "#FFFFFF", "#FFFFFF", "#14295A"], ["ธ", "กรม ตัวขาว", "#1E3A78", "#0E1F4A", "#FFFFFF"], ["ข", "น้ำตาล", "#8A5230", "#4A2513", "#FFF0D2"], ["ฉ", "ครีม", "#FFF3DA", "#F3DDB3", "#4A2513"], ["ซ", "เหลืองทอง", "#FFD84A", "#FFB320", "#3A1408"]];
+const OLD=[["ค", "เขียวเข้ม", "#1F6B4A", "#0B3B2A", "#FFF0D2"], ["จ", "เขียวมะกอก", "#8A8F3C", "#535A1E", "#FFF6DC"]]; // ตัดออกจากหน้าโหวตแล้ว เก็บไว้แสดงในหน้าผล
 const NAMES={1:'@BH เยื้องล่างขวา',2:'@Ban Hip เยื้องล่างขวา',3:'@BH ต่อท้าย House',4:'@BH ใต้คอกีตาร์'};
 const $=s=>document.querySelector(s),main=$('#main');
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const icon=code=>{const c=COLORS.find(x=>x[0]===code[1]);return `<svg class="i" aria-hidden="true" style="background:linear-gradient(135deg,${c[2]},${c[3]});color:${c[4]}"><use href="#d${code[0]}"/></svg>`};
+const icon=code=>{const c=[...COLORS,...OLD].find(x=>x[0]===code[1]);return `<svg class="i" aria-hidden="true" style="background:linear-gradient(135deg,${c[2]},${c[3]});color:${c[4]}"><use href="#d${code[0]}"/></svg>`};
 async function call(body){
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),25000);
   try{
@@ -94,7 +95,7 @@ async function resultPage(key){
   let html;
   try{
     const r=await call({fn:'results',key});
-    const list=[];COLORS.forEach(c=>[1,2,3,4].forEach(n=>{const v=r.counts[n+c[0]]||0;if(v)list.push([n+c[0],v,c[1]])}));
+    const list=[];[...COLORS,...OLD].forEach(c=>[1,2,3,4].forEach(n=>{const v=r.counts[n+c[0]]||0;if(v)list.push([n+c[0],v,c[1]])}));
     list.sort((a,b)=>b[1]-a[1]);
     html=`<p class="lead">มีคนโหวตแล้ว ${Number(r.total)} เครื่อง</p>`+(list.length?`<section>${list.map(x=>`<div class="row">${icon(x[0])}<b>${x[0]}</b><span>${x[2]}</span><span class="n">${x[1]} โหวต</span></div>`).join('')}</section>`:'<section>ยังไม่มีใครโหวต</section>');
   }catch(e){html=`<p class="lead">${e.srv?'ลิงก์ดูผลไม่ถูกต้อง':'โหลดผลไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง'}</p>`}
