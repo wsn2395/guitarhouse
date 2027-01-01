@@ -1,7 +1,7 @@
 /* ใบเสร็จรับเงิน: วาดหน้า A4 ลง canvas แล้วทำเป็นรูปหรือ PDF ในเครื่องผู้ใช้
    หัวบริษัท ลายเซ็น และตราไม่อยู่ในไฟล์นี้ ได้มาจากหลังบ้านหลังเข้าสู่ระบบ (art) */
 window.GHReceipt=(()=>{
-const W=1654,H=2339,K=W/1076; // A4 ที่ 200 dpi พิกัดในไฟล์นี้อิงใบตัวอย่างกว้าง 1076
+const A4={200:[1654,2339],300:[2480,3508]}; // จำนวนจุดของ A4 พิกัดในไฟล์นี้อิงใบตัวอย่างกว้าง 1076
 const FONT='"IBM Plex Sans Thai Looped","IBM Plex Sans Thai",sans-serif',NAVY='#234672',TAN='#bd9872',GRID='#c9c9c9',STAMP='#3f0a97';
 const MONTH=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const DAY=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
@@ -74,7 +74,10 @@ if(!document.fonts.check('16px "IBM Plex Sans Thai Looped"',t)){fontP=null;docum
 let ruler=null;
 function wide(font,t){t=String(t);if(!t)return 0;if(!ruler||!ruler.isConnected){ruler=document.createElement('span');ruler.setAttribute('aria-hidden','true');ruler.style.cssText='position:absolute;left:0;top:-9999px;white-space:pre;visibility:hidden;letter-spacing:normal;word-spacing:normal';document.body.append(ruler)}
 ruler.style.font=font;ruler.textContent=t;return ruler.getBoundingClientRect().width}
-function page(){const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.scale(K,K);
+/** เส้นที่มีแต่จุดกับเส้นตรง (M L Z) แปลงลง PDF ได้ตรง ๆ จึงคมทุกระดับการซูม */
+const isPoly=a=>/^[MLZ\d .-]+$/.test(a.d);
+/** dpi = ความละเอียดรูป, vec = ไม่วาดโลโก้ ตรา ลายเซ็นลงรูป เพราะ pdf() จะวางเป็นเส้นให้เอง (ใช้กับหน้าที่ออกเป็น PDF อย่างเดียว) */
+function page(dpi,vec){const [W,H]=A4[dpi],K=W/1076,c=document.createElement('canvas'),cv=c;c.marks=[];c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.scale(K,K);
 const T=(t,x,y,o={})=>{g.font=(o.i?'italic ':'')+(o.b?700:400)+' '+(o.s||16)+'px '+FONT;g.fillStyle=o.c||'#111';g.textAlign='left';g.textBaseline='alphabetic';let s=o.s||16;
 if(o.w)while(wide(g.font,t)>o.w&&s>8){s-=.5;g.font=(o.i?'italic ':'')+(o.b?700:400)+' '+s+'px '+FONT}
 // จัดกลางหรือชิดขวาเอง แล้ววาดชิดซ้ายเสมอ
@@ -82,7 +85,7 @@ g.fillText(t,o.a==='center'?x-wide(g.font,t)/2:o.a==='right'?x-wide(g.font,t):x,
 const line=(x1,y1,x2,y2,c='#c9c9c9',w=2.5)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()};
 const box=(x,y,w,h)=>{g.strokeStyle=NAVY;g.lineWidth=1.5;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,14):g.rect(x,y,w,h);g.stroke()};
 const dots=(x,y,nx,ny,dx,dy,r)=>{g.fillStyle=TAN;for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){g.beginPath();g.arc(x+i*dx,y+j*dy,r,0,7);g.fill()}};
-const shape=(a,x,y,w,c)=>{if(!a)return;g.save();g.translate(x,y);g.scale(w/a.w,w/a.w);g.fillStyle=c;g.fill(new Path2D(a.d),'evenodd');g.restore()};
+const shape=(a,x,y,w,c)=>{if(!a)return;const v=isPoly(a);if(v)cv.marks.push({a,x,y,w,c});if(v&&vec)return;g.save();g.translate(x,y);g.scale(w/a.w,w/a.w);g.fillStyle=c;g.fill(new Path2D(a.d),'evenodd');g.restore()};
 return{c,g,T,line,box,dots,shape}}
 /** ขึ้นบรรทัดใหม่ระหว่างคำ ไม่ให้วงเล็บหรือจุลภาคหลุดไปขึ้นต้นบรรทัด คำเดียวที่ยาวเกินช่องจึงตัดกลางคำ */
 function pieces(t){const out=[];
@@ -100,9 +103,9 @@ function fit(lay,size,high,gap){for(let z=size;;z-=.5){const L=lay(z);if(L.lengt
 function header(p,art,title){p.shape(art.logo,55,70,195,'#000');(art.head||[]).forEach((t,i)=>p.T(t,270,146+i*18.7,{s:14}));p.T(title,802,164,{s:32,b:1,c:NAVY,a:'center',w:300});p.dots(993,83,3,7,17,19.7,5)}
 function tick(p){p.dots(35,1418,12,3,23.6,23.7,7)}
 
-/** r = แถวใบเสร็จ, o.sign = ใส่ลายเซ็นและตรา */
+/** r = แถวใบเสร็จ, o.sign = ใส่ลายเซ็นและตรา, o.vec = ทำลง PDF รวมหลายใบ (รูป 200 dpi ไฟล์ไม่ใหญ่) นอกนั้น 300 dpi */
 function draw(r,names,art,o={}){
-const p=page(),{g,T,line}=p,D=lines(r,names),s=r.snap||{},n=nightsOf(s);header(p,art,'ใบเสร็จรับเงิน');
+const p=page(o.vec?200:300,o.vec),{g,T,line}=p,D=lines(r,names),s=r.snap||{},n=nightsOf(s);header(p,art,'ใบเสร็จรับเงิน');
 p.box(69,238,484,142);p.box(578,240,395,140);
 const cu=fit(z=>['ชื่อลูกค้า : '+(r.name||''),'ที่อยู่ : '+(r.address||''),'เลขประจำตัวผู้เสียภาษี : '+(r.taxId||''),'เบอร์โทร : '+(r.phone||'')].flatMap(t=>wrap(g,t,460,z)),16.5,118,1.28);
 const gap=Math.min(23.2,118/cu.L.length);cu.L.forEach((t,i)=>T(t,82,270+i*gap,{s:cu.z}));
@@ -131,26 +134,29 @@ return p.c}
 /** หน้าปกรวมบิล: rows [{no,date,name,desc,method,amount,void}], notes ข้อความใต้ตาราง ข้อความยาวขึ้นบรรทัดใหม่ในช่อง คืน canvas หลายหน้าถ้ารายการเยอะ */
 function cover(title,rows,sums,notes,art){
 const X=[70,170,262,464,735,893,991],A=['left','left','left','left','left','right'],TOP=317,BOT=1440,LH=19,S=13.5,P=[];
-let p=page();const g=p.g,R=rows.map(r=>{const c=[r.no,r.date,r.name,r.desc,r.void?'ยกเลิก':r.method,r.void?'-':money(r.amount)].map((t,j)=>wrap(g,t||'',X[j+1]-X[j]-12,S));return{r,c,h:Math.max(...c.map(x=>x.length))*LH+8}});
+let p=page(200,1);const g=p.g,R=rows.map(r=>{const c=[r.no,r.date,r.name,r.desc,r.void?'ยกเลิก':r.method,r.void?'-':money(r.amount)].map((t,j)=>wrap(g,t||'',X[j+1]-X[j]-12,S));return{r,c,h:Math.max(...c.map(x=>x.length))*LH+8}});
 const N=notes.flatMap(t=>wrap(g,t,921,13)),foot=34+28+22*(sums.length-1)+20*N.length;
 let y=TOP,pg=[];for(const x of R){if(pg.length&&y+x.h>BOT){P.push(pg);pg=[];y=TOP}pg.push(x);y+=x.h}
 P.push(pg);if(pg.length&&y+foot>BOT)P.push([]);
-return P.map((L,k)=>{if(k)p=page();const{T,line}=p;header(p,art,'สรุปใบเสร็จรับเงิน');T(title,70,262,{s:21,b:1,c:NAVY});T('หน้า '+(k+1)+'/'+P.length,991,262,{s:14,a:'right'});let y=TOP;
+return P.map((L,k)=>{if(k)p=page(200,1);const{T,line}=p;header(p,art,'สรุปใบเสร็จรับเงิน');T(title,70,262,{s:21,b:1,c:NAVY});T('หน้า '+(k+1)+'/'+P.length,991,262,{s:14,a:'right'});let y=TOP;
 if(L.length||!k){p.g.fillStyle=NAVY;p.g.fillRect(70,285,921,32);['เลขที่','วันที่','ลูกค้า','รายการ','ช่องทาง','จำนวนเงิน'].forEach((t,i)=>T(t,A[i]==='right'?985:X[i]+6,307,{s:14,b:1,c:'#fff',a:A[i]}))}
 for(const{r,c,h}of L){c.forEach((v,j)=>v.forEach((t,i)=>T(t,A[j]==='right'?985:X[j]+6,y+19+i*LH,{s:S,c:r.void?'#999':'#111',a:A[j]})));y+=h;line(70,y,991,y,GRID,1)}
 if(k===P.length-1){y+=34;sums.forEach(([a,b],i)=>{T(a,860,y,{s:i?14:17,b:!i,a:'right'});T(b,985,y,{s:i?14:17,b:!i,a:'right'});y+=i?22:28});N.forEach(t=>{T(t,70,y,{s:13,c:'#555'});y+=20})}
 return p.c})}
 
 /* ---------- ไฟล์ ---------- */
-const jpg=(c,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('สร้างรูปไม่สำเร็จ')),'image/jpeg',q||.92));
-/** PDF A4 จากรูป JPEG หน้าละรูป */
+const jpg=(c,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(Object.assign(b,{px:[c.width,c.height],marks:c.marks||[]})):no(new Error('สร้างรูปไม่สำเร็จ')),'image/jpeg',q||.92));
+/** PDF A4 จากรูปที่ได้จาก jpg() หน้าละรูป โลโก้ ตรา และลายเซ็นวางทับเป็นเส้น ไม่ใช่รูป เก็บครั้งเดียวใช้ทุกหน้า */
 async function pdf(blobs){const enc=new TextEncoder(),out=[],off=[];let len=0;const put=x=>{const b=typeof x==='string'?enc.encode(x):x;out.push(b);len+=b.length};const obj=(i,x)=>{off[i]=len;put(i+' 0 obj\n'+x+'\nendobj\n')};
-put('%PDF-1.4\n');const n=blobs.length;
+const n=blobs.length,A=[...new Set(blobs.flatMap(b=>b.marks.map(m=>m.a)))],F0=3+n*3,res=A.length?'/XObject<</I @ 0 R'+A.map((_,i)=>`/F${i} ${F0+i} 0 R`).join('')+'>>':'/XObject<</I @ 0 R>>',k=595.28/1076,f=v=>+v.toFixed(4);
+put('%PDF-1.4\n');
 obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,`<</Type/Pages/Count ${n}/Kids[${blobs.map((_,i)=>3+i*3+' 0 R').join(' ')}]>>`);
-for(let i=0;i<n;i++){const a=3+i*3,d=new Uint8Array(await blobs[i].arrayBuffer()),cs='q 595.28 0 0 841.89 0 0 cm /I Do Q';
-obj(a,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ${a+1} 0 R>>>>/Contents ${a+2} 0 R>>`);
-off[a+1]=len;put(`${a+1} 0 obj\n<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${d.length}>>\nstream\n`);put(d);put('\nendstream\nendobj\n');
+for(let i=0;i<n;i++){const a=3+i*3,b=blobs[i],d=new Uint8Array(await b.arrayBuffer());
+const cs='q 595.28 0 0 841.89 0 0 cm /I Do Q'+b.marks.map(m=>{const z=k*m.w/m.a.w,rgb=(m.c.length===4?m.c.replace(/\w/g,'$&$&'):m.c).match(/\w\w/g).map(h=>f(parseInt(h,16)/255)).join(' ');return`\nq ${rgb} rg ${f(z)} 0 0 ${f(-z)} ${f(k*m.x)} ${f(841.89-k*m.y)} cm /F${A.indexOf(m.a)} Do Q`}).join('');
+obj(a,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<<${res.replace('@',a+1)}>>/Contents ${a+2} 0 R>>`);
+off[a+1]=len;put(`${a+1} 0 obj\n<</Type/XObject/Subtype/Image/Width ${b.px[0]}/Height ${b.px[1]}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${d.length}>>\nstream\n`);put(d);put('\nendstream\nendobj\n');
 obj(a+2,`<</Length ${cs.length}>>\nstream\n${cs}\nendstream`)}
-const x=len,tot=3+n*3;put(`xref\n0 ${tot}\n0000000000 65535 f \n`+Array.from({length:tot-1},(_,i)=>String(off[i+1]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${tot}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+A.forEach((a,i)=>{const t=a.d.replace(/([ML])([^MLZ]+)/g,(_,c,p)=>p.trim()+(c==='M'?' m\n':' l\n')).replace(/Z/g,'h\n')+'f*';obj(F0+i,`<</Type/XObject/Subtype/Form/BBox[0 0 ${a.w} ${a.h}]/Length ${t.length}>>\nstream\n${t}\nendstream`)});
+const x=len,tot=F0+A.length;put(`xref\n0 ${tot}\n0000000000 65535 f \n`+Array.from({length:tot-1},(_,i)=>String(off[i+1]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${tot}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
 return new Blob(out,{type:'application/pdf'})}
 return{FONT,wide,words,lines,fonts,draw,cover,jpg,pdf,money,dateTh}})();
