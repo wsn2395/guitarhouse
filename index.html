@@ -261,6 +261,8 @@ if(w&&!fresh&&(p?.id||p?.bookingId)){const id=p.bookingId||p.id,one=()=>JSON.str
 let r;try{r=LIVE?await gs('api',a,c,p||null):await DEMO.api(a,c,p)}catch(e){
 // PIN ถูกเปลี่ยนหรือชื่อถูกปิด: ออกจากระบบและลบข้อมูลที่จำไว้ ไม่ส่ง PIN เก่าซ้ำจนชื่อถูกล็อก
 if(e.message===BADPIN&&CRED===c&&store.get('gh_cred')){closeSheet();logout();pick=c.name;render();const m='PIN นี้ใช้ไม่ได้แล้ว ใส่ PIN ใหม่เพื่อเข้าต่อ';toast(m);throw new Error(m)}throw e}
+// กุญแจของเครื่องนี้ ใช้ยืนยันว่าเคยเข้าสำเร็จ จะได้ไม่ถูกล็อกเพราะเครื่องอื่นใส่ PIN ผิด (หลังบ้าน v12 ขึ้นไป)
+if(CRED===c&&a!=='setPin'&&r?.me?.key&&c.key!==r.me.key){c.key=r.me.key;if(store.get('gh_cred'))store.set('gh_cred',JSON.stringify(c))}
 if(CRED!==c||(!w&&g!==wok))return r; // ออกจากระบบไปแล้ว หรือมีการบันทึกที่ใหม่กว่าระหว่างรอ
 if(w)wok++;const old=S.me?JSON.stringify(snap()):'',ob=openB&&$('#sh').classList.contains('on')?deals().find(b=>b.id===openB):null;
 Object.assign(S,r);fresh=true;synced=Date.now();keep();if(Date.now()-ibAt>20000)loadInbox();if(JSON.stringify(snap())!==old)redraw();if(!w&&asked)setTimeout(openAsked);
@@ -330,7 +332,7 @@ try{if(refP)await refP.catch(()=>{});if(!S.me)return; // รอการดึ�
 try{await api('setPin',{pin})}catch(e){if(e.srv||!S.me)throw e;
 // เน็ตหลุดกลางทาง: PIN อาจเปลี่ยนไปแล้ว ลองเข้าด้วยเลขใหม่ก่อนบอกว่าไม่สำเร็จ
 try{const r=await gs('api','state',neu,null);Object.assign(S,r);fresh=true;synced=Date.now();keep()}catch(x){throw e}}
-CRED=neu;store.set('gh_cred',JSON.stringify(CRED));closeSheet();render();toast('ตั้ง PIN ใหม่แล้ว')}catch(e){CRED=S.me?old:null;toast(errMsg(e));busyBtn(b)}}}
+neu.key=S.me?.key;CRED=neu;store.set('gh_cred',JSON.stringify(CRED));closeSheet();render();toast('ตั้ง PIN ใหม่แล้ว')}catch(e){CRED=S.me?old:null;toast(errMsg(e));busyBtn(b)}}}
 const vWho=()=>S.users.map(n=>`<button class="btn ${pick===n?'on':''}" data-u="${esc(n)}">${esc(n)}</button>`).join('');
 function vLogin(){return `<div class="card"><h2>เข้าสู่ระบบ</h2><p class="mut">เลือกชื่อของคุณ แล้วใส่ PIN<br>เข้าครั้งแรกหรือลืม PIN ให้ขอเลขจากเจ้าของ</p><div class="who" id="who" style="margin:12px 0">${vWho()}</div>
 <form id="lf"><label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" ${LIVE?'required':''} placeholder="${LIVE?'':'โหมดตัวอย่าง: เว้นว่างได้'}"><button class="btn p" style="width:100%;margin-top:14px" id="lb">เข้าสู่ระบบ</button></form>
