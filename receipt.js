@@ -153,4 +153,4 @@ off[a+1]=len;put(`${a+1} 0 obj\n<</Type/XObject/Subtype/Image/Width ${W}/Height 
 obj(a+2,`<</Length ${cs.length}>>\nstream\n${cs}\nendstream`)}
 const x=len,tot=3+n*3;put(`xref\n0 ${tot}\n0000000000 65535 f \n`+Array.from({length:tot-1},(_,i)=>String(off[i+1]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${tot}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
 return new Blob(out,{type:'application/pdf'})}
-return{words,lines,fonts,draw,cover,jpg,pdf,money,dateTh}})();
+return{FONT,wide,words,lines,fonts,draw,cover,jpg,pdf,money,dateTh}})();

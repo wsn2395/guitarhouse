@@ -146,6 +146,7 @@ set(p){if(this.pals.some(x=>x[0]===p))this.pal=p;const r=document.documentElemen
 <script src="events.js"></script>
 <script src="stats.js"></script>
 <script src="linelog.js"></script>
+<script src="wht.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -240,7 +241,7 @@ return LIVE?{data:await toB64(blob),mime:blob.type||'image/jpeg'}:{blob}}
 const KEEP='gh_data',KEEP_DAYS=7,BADPIN='ชื่อหรือ PIN ไม่ถูกต้อง';
 let fresh=false,synced=0,wok=0,refP=null,openB='';
 const noId=b=>{const c={...b};delete c.idno;return c};
-const snap=()=>({me:S.me,rooms:S.rooms,incomeCats:S.incomeCats,expenseCats:S.expenseCats,bookings:S.bookings,entries:S.entries,sheetUrl:S.sheetUrl,receipts:S.receipts,events:S.events});
+const snap=()=>({me:S.me,rooms:S.rooms,incomeCats:S.incomeCats,expenseCats:S.expenseCats,bookings:S.bookings,entries:S.entries,sheetUrl:S.sheetUrl,receipts:S.receipts,events:S.events,whtMonths:S.whtMonths});
 function keep(){if(LIVE)store.set(KEEP,JSON.stringify({at:synced,d:{...snap(),bookings:S.bookings.map(noId),receipts:S.receipts?.map(r=>({...r,taxId:'',address:''}))}}))}
 function recall(name){try{const c=JSON.parse(store.get(KEEP)||'null');if(!c)return;if(c.d.me.name!==name||Date.now()-c.at>KEEP_DAYS*864e5){store.del(KEEP);return}Object.assign(S,c.d);synced=c.at}catch(e){store.del(KEEP)}}
 function when(){const d=new Date(synced),t=pad(d.getHours())+':'+pad(d.getMinutes())+' น.';return d.toDateString()===new Date().toDateString()?t:d.getDate()+' '+TM[d.getMonth()]+' '+t}
@@ -382,7 +383,7 @@ ${hasEv()?`<div class="big" style="margin-bottom:10px"><button class="btn p" id=
 <div id="ibx"></div>
 <button class="btn" id="lnb" style="width:100%;min-height:54px;margin-bottom:14px">วางข้อความจาก LINE</button>
 ${alerts()}
-${billCard()}
+${billCard()}${GHWht?.card()||''}
 ${hasEv()?GHEvents.homeCard():''}
 ${roomBoard(d)}
 <div class="card"><h3>เช็คอินวันนี้ (${ci.length})</h3>${list(ci,'ไม่มีแขกเข้าวันนี้')}</div>
@@ -419,6 +420,7 @@ const q=GHStats?.on()?GHStats.month(m):null,stay=q?`<div class="card"><h3>กา
 return `<h2 style="margin-bottom:10px">สรุป ${TMF[mo-1]} ${y+543}</h2><label for="sm">เลือกเดือน</label><input type="month" id="sm" value="${esc(m)}" style="margin-bottom:12px">
 <div class="kpi"><div><span class="mut">รายรับ</span><b style="color:var(--in)">${baht(tin)}</b></div><div><span class="mut">รายจ่าย</span><b style="color:var(--out)">${baht(tout)}</b></div><div><span class="mut">คงเหลือ</span><b>${baht(tin-tout)}</b></div></div>
 ${hasRc()?`<button class="btn p" data-bill="${lastHalf().k}" style="width:100%;min-height:54px;margin-bottom:12px">รวมใบเสร็จส่งบัญชี</button>`:''}
+${GHWht?.button()||''}
 ${stay}
 ${GHStats?.card()||''}
 <div class="card"><h3>รายรับตามหมวด</h3>${bars(grp(TIN),tin,'var(--in)')}</div>
@@ -673,7 +675,7 @@ btn.textContent=LINE_PDF;return down()})}
 /** มาจากปุ่มใน Samsung Internet: เปิดใบเดิมต่อให้ใน Chrome หลังได้ข้อมูลล่าสุด (ครั้งแรกต้องเข้าสู่ระบบก่อน) */
 let asked=new URLSearchParams(location.search).get('open')||'';
 function openAsked(){if(!asked||!S.me||S.me.pinNew||!hasRc())return;const [k,v]=[asked.slice(0,2),asked.slice(2)];asked='';history.replaceState(null,'',location.pathname+location.hash);
-if(k==='r:'&&S.receipts.some(r=>r.id===v))receiptSheet(v);else if(k==='b:'&&isAdmin()&&/^\d{4}-(0[1-9]|1[0-2])-[ab]$/.test(v))billSheet(v)}
+if(k==='r:'&&S.receipts.some(r=>r.id===v))receiptSheet(v);else if(k==='w:'&&GHWht?.on()&&/^\d{4}-(0[1-9]|1[0-2])$/.test(v))GHWht.open(v);else if(k==='b:'&&isAdmin()&&/^\d{4}-(0[1-9]|1[0-2])-[ab]$/.test(v))billSheet(v)}
 /** เรียกทันทีที่แตะ ไฟล์ต้องเสร็จก่อนแล้ว เบราว์เซอร์จึงยอมเปิดหน้าแชร์ */
 async function shareFile(f){if(!canFile(f)){saveFile(f);return true}try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return false;saveFile(f);return true}}
 // iPhone ไม่มีโฟลเดอร์ดาวน์โหลดสำหรับแอปบนหน้าจอ จึงเปิดหน้าแชร์ให้เลือก "บันทึกไปยังไฟล์"
@@ -844,7 +846,7 @@ function loadStats(){if(!GHStats||!isAdmin()||S.stats||S.statWait||S.statOff)ret
 function bindView(){const m=$('#main');bindRows(m);
 m.querySelectorAll('[data-al]').forEach(x=>x.ontoggle=()=>{(S.alOpen=S.alOpen||{})[x.dataset.al]=x.open});
 if(S.tab==='summary'&&GHStats){GHStats.bind(m,render,()=>{S.statErr='';loadStats();render()});if(!S.statErr)loadStats()}
-drawInbox();
+drawInbox();GHWht?.bind(m);
 m.querySelectorAll('[data-bill]').forEach(x=>x.onclick=async()=>{busyBtn(x,'กำลังเปิด…');try{await sure();billSheet(x.dataset.bill)}catch(e){toast(errMsg(e))}busyBtn(x)});
 m.querySelectorAll('#lnb').forEach(x=>x.onclick=()=>pasteForm(''));
 m.querySelectorAll('#nb').forEach(x=>x.onclick=()=>bookingForm(S.tab==='cal'?{checkIn:S.cd,checkOut:addDays(S.cd,1)}:undefined,true));
@@ -858,13 +860,16 @@ const mm=$('#mm');if(mm)mm.onchange=()=>{if(mm.value){S.mm=mm.value;render()}};c
 const rf=$('#rf');if(rf)rf.onclick=()=>refresh().then(()=>toast('อัปเดตแล้ว'),e=>toast(errMsg(e)));
 const lo=$('#lo');if(lo)lo.onclick=logout;const tc=$('#tc');if(tc)tc.onclick=themeSheet;const cp=$('#cp');if(cp)cp.onclick=changePin;
 const xp=$('#xp');if(xp)xp.onclick=async()=>{busyBtn(xp,'กำลังสร้าง…');try{await sure();const L=monthData(S.sm);await api('exportMonth',{month:S.sm,rows:L.map(x=>[x.date,x.type,x.cat,x.desc,x.method,x.type===TIN?x.amount:'',x.type===TOUT?x.amount:'',x.by])});toast('สร้างแท็บ สรุป '+S.sm+' แล้ว')}catch(e){toast(errMsg(e))}busyBtn(xp)}}
-function logout(){CRED=null;artP=null;delete S.receipts;delete S.events;delete S.stats;S.statWait=S.statOff=false;S.statErr='';S.inbox=null;ibAt=0;S.me=null;pick='';fresh=false;refP=null;store.del('gh_cred');store.del(KEEP);drawSync();location.hash='';render();if(LIVE)loadUsers()}
+function logout(){CRED=null;artP=null;delete S.receipts;delete S.events;delete S.stats;delete S.whtMonths;GHWht?.reset();S.statWait=S.statOff=false;S.statErr='';S.inbox=null;ibAt=0;S.me=null;pick='';fresh=false;refP=null;store.del('gh_cred');store.del(KEEP);drawSync();location.hash='';render();if(LIVE)loadUsers()}
 $('#role').onclick=()=>{if(S.me&&S.tab!=='home')location.hash='home'};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.me&&!S.me.pinNew&&!$('#sh').classList.contains('on'))refresh().catch(()=>{})});
 $('#demo').hidden=LIVE;
 drawInst();
 const GHEvents=window.GHEventsInit?.({S,$,esc,num,baht,pad,today,addDays,thD,CX,BK,DEP,EPAY,REF,paid,tel,bare,isAdmin,api,sure,isFresh:()=>fresh,isOpen:id=>openB===id,setOpen:id=>{openB=id},openSheet,closeSheet,toast,errMsg,busyBtn,payBlock,bindPay,bindRows});
 const GHStats=window.GHStatsInit?.({S,esc,baht,pad,today,addDays,TM,TMF,CX,roomIds,openSheet});
+/** ใบหักภาษี: ชื่อและเลขบัตรไม่ปนกับ S จึงไม่ถูกจำลงเครื่อง */
+const whtGs=async(a,p)=>{const c=CRED,r=await gs('api',a,c,p||null);if(CRED!==c)throw new Error('ออกจากระบบแล้ว');return Object.assign(r.rows,{co:r.co})};
+const GHWht=window.GHWhtInit?.({S,$,esc,num,baht,pad,today,addDays,TMF,isAdmin,load:()=>whtGs('wht'),save:p=>whtGs('saveWht',p),openSheet,toast,errMsg,busyBtn,LINE_PDF,sharePdf,keepFile,samNote,bindChrome,onSaved:()=>{keep();render()}});
 const GHLineLog=window.GHLineLogInit?.({S,$,esc,baht,num,today,dayN,thD,atT,TMF,DEP,REF,deals,detail,sure,errMsg,toast,openSheet,inboxCall,openTexts,slipForm,textBks,msgList});
 (async()=>{S.users=await DEMO.users();
 if(LIVE)try{const u=JSON.parse(store.get('gh_users')||'null');if(Array.isArray(u)&&u.length)S.users=u}catch(e){}
