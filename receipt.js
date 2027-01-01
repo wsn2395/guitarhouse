@@ -29,11 +29,11 @@ if((s.rooms||[]).includes('MONTH'))return rentLines(r,s,amt,total,before,names);
 const U=s.mode==='whole'?[names.whole[s.whole]].filter(Boolean):[...(s.rooms||[]).map(x=>names.room[x]||{name:'ห้อง '+x,price:0}),...(s.karaoke?[names.karaoke]:[])];
 // ที่นอนเสริมบ้านริมน้ำเก็บเป็นห้อง+รหัสแบบ เช่น G9MAT, G10BED ราคาอยู่ใน names.xbed ส่วนห้องอื่นเก็บชื่อห้องเปล่าและใช้ xbPrice
 const XT=Object.entries(names.xbed||{}).map(([k,t])=>({...t,name:t.rc||t.name,c:(s.xbeds||[]).filter(x=>String(x).endsWith(k)).length})).filter(t=>t.c);
-const xa=(s.xbeds||[]).length,xb=xa-XT.reduce((t,x)=>t+x.c,0),xtSum=r2(XT.reduce((t,x)=>t+x.c*x.price*n,0));
+const xa=(s.xbeds||[]).length,xb=xa-XT.reduce((t,x)=>t+x.c,0),nOf=t=>t.once?1:n,xtSum=r2(XT.reduce((t,x)=>t+x.c*x.price*nOf(x),0)); // once = เก็บครั้งเดียว ไม่คูณคืน เช่น ค่าทำความสะอาดหมา (G14DOG)
 if(total>0&&!before&&Math.abs(amt-total)<.005&&n>0){
 const L=U.map(u=>({d:u.name,q:n,u:'คืน',p:u.price,a:r2(u.price*n)}));
 if(xb&&Number(s.xbCharge)>xtSum)L.push({d:'เตียงเสริม'+(n>1?' '+xb+' เตียง '+n+' คืน':''),q:xb*n,u:'เตียง',p:Number(s.xbPrice)||0,a:r2(Number(s.xbCharge)-xtSum)});
-for(const t of XT)L.push({d:t.name+(n>1?' '+t.c+' '+t.u+' '+n+' คืน':''),q:t.c*n,u:t.u,p:t.price,a:r2(t.c*t.price*n)});
+for(const t of XT)L.push({d:t.name+(nOf(t)>1?' '+t.c+' '+t.u+' '+n+' คืน':''),q:t.c*nOf(t),u:t.u,p:t.price,a:r2(t.c*t.price*nOf(t))});
 const sub=r2(L.reduce((t,x)=>t+x.a,0)),disc=Number(s.discount)||0;
 // ราคาห้องในแอปอาจเปลี่ยนหลังจอง แจกแจงเฉพาะเมื่อบวกได้ตรงกับยอดที่บันทึกไว้
 if(L.every(x=>Math.abs(x.q*x.p-x.a)<.005)&&Math.abs(sub-disc-amt)<.005)return{head:'วัน'+DAY[new Date(utc(s.checkIn)).getUTCDay()]+'ที่ '+dateTh(s.checkIn),L,sub,disc,total:amt}}

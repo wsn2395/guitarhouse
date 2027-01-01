@@ -129,6 +129,7 @@ function parseOne(src,o){
   const amb=t.match(/ห้อง[ \t]*(?:ที่|เบอร์|หมายเลข)?[ \t]*(\d{1,2})(?!\d|[ \t]*(?:คน|คืน|ท่าน))/);if(amb&&!rooms.length&&b.mode==='rooms')W('"'+amb[0].trim()+'" ไม่ชัดว่าเป็นเลขห้องหรือจำนวนห้อง เลือกห้องเอง');
   take(/(?<!\d)(\d{1,2})[ \t]*(?:ห้อง(?![ \t]*\d)|rooms?\b)/i,m=>{const n=+m[1];if(b.mode==='rooms'&&n!==rooms.length)W('ข้อความบอก '+n+' ห้อง แต่อ่านชื่อห้องได้ '+rooms.length+' ห้อง')});
   if(/เตียงเสริม|เสริมเตียง|ที่นอนเสริม|ปูพื้น|extra[ \t]*bed/i.test(src))W('ข้อความพูดถึงที่นอนเสริม เลือกห้องและจำนวนเอง (บ้านริมน้ำแอปใส่ราคาให้ ห้องอื่นใส่ราคาเอง)');
+  if(/หมา(?!ย)|สุนัข/.test(src))W('ข้อความพูดถึงหมา ใส่จำนวนที่ช่อง "พาหมาเข้าพัก" (เข้าได้เฉพาะเรือนไทยและบ้านจามจุรี)');
 
   /* จำนวนคน */
   let ad=0,ch=0;take(/ผู้ใหญ่[ \t]*(\d{1,2})[ \t]*(?:คน|ท่าน)?/,m=>{ad+=+m[1]});take(/เด็ก(?:เล็ก|โต)?[ \t]*(\d{1,2})(?![ \t]*(?:ขวบ|ปี))[ \t]*(?:คน)?/,m=>{ch+=+m[1];return false});
@@ -197,6 +198,7 @@ function parseEntry(raw,day,o){
   if(disp)note.unshift('ชื่อใน '+(b.source||'แชต')+': '+disp);
   if(b._payText)note.unshift(b._payText);
   if(day){b.checkIn=day.iso;b.checkOut=add(day.iso,1);if(day.warn)warn.push(day.warn)}
+  if(/หมา(?!ย)|สุนัข/.test(raw))warn.push('ข้อความพูดถึงหมา ใส่จำนวนที่ช่อง "พาหมาเข้าพัก" (เข้าได้เฉพาะเรือนไทยและบ้านจามจุรี)');
   b._units=units.sort(byRoom);b.xbeds=xb;
   return{b,warn,note:note.filter(Boolean),nights,cancelled:/ยกเลิก|แคนเซิล/.test(raw),src:(day?day.src+'\n':'')+'📍'+raw.trim()}}
 function parseCalendar(t,o){
