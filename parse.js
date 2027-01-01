@@ -128,7 +128,7 @@ function parseOne(src,o){
     if(named.length&&!rooms.length)W('ข้อความบอก "'+named.join(', ')+'" แต่ไม่บอกว่าห้องไหน เลือกเอง')}
   const amb=t.match(/ห้อง[ \t]*(?:ที่|เบอร์|หมายเลข)?[ \t]*(\d{1,2})(?!\d|[ \t]*(?:คน|คืน|ท่าน))/);if(amb&&!rooms.length&&b.mode==='rooms')W('"'+amb[0].trim()+'" ไม่ชัดว่าเป็นเลขห้องหรือจำนวนห้อง เลือกห้องเอง');
   take(/(?<!\d)(\d{1,2})[ \t]*(?:ห้อง(?![ \t]*\d)|rooms?\b)/i,m=>{const n=+m[1];if(b.mode==='rooms'&&n!==rooms.length)W('ข้อความบอก '+n+' ห้อง แต่อ่านชื่อห้องได้ '+rooms.length+' ห้อง')});
-  if(/เตียงเสริม|เสริมเตียง|ที่นอนเสริม|extra[ \t]*bed/i.test(src))W('ข้อความพูดถึงเตียงเสริม เลือกห้องและใส่ราคาเตียงเสริมเอง');
+  if(/เตียงเสริม|เสริมเตียง|ที่นอนเสริม|ปูพื้น|extra[ \t]*bed/i.test(src))W('ข้อความพูดถึงที่นอนเสริม เลือกห้องและจำนวนเอง (บ้านริมน้ำแอปใส่ราคาให้ ห้องอื่นใส่ราคาเอง)');
 
   /* จำนวนคน */
   let ad=0,ch=0;take(/ผู้ใหญ่[ \t]*(\d{1,2})[ \t]*(?:คน|ท่าน)?/,m=>{ad+=+m[1]});take(/เด็ก(?:เล็ก|โต)?[ \t]*(\d{1,2})(?![ \t]*(?:ขวบ|ปี))[ \t]*(?:คน)?/,m=>{ch+=+m[1];return false});
@@ -175,7 +175,11 @@ function parseEntry(raw,day,o){
   for(const l of lines){
     if(/^[*•]/.test(l)){const u=roomLine(l);if(!u.length){note.push(l.replace(/^[*•][ \t]*/,''));if(/^[*•][ \t]*(?:ห้อง|บ้าน)(?!ประชุม)/.test(l))warn.push('ไม่รู้จัก "'+l.slice(1).trim()+'" เลือกห้องเอง');continue}
       for(const x of u)if(x==='KR'||ROOM_IDS.includes(x)){if(!units.includes(x))units.push(x)}else warn.push('ไม่มีห้อง '+x+' ในระบบ');
-      if(/เตียงเสริม|เสริมเตียง/.test(l)){xb.push(...u);warn.push('มีเตียงเสริม ใส่ราคาเตียงเสริมเอง')}
+      if(/เตียงเสริม|เสริมเตียง|ที่นอนเสริม|ปูพื้น/.test(l)){const one=u.length===1?u[0]:'',k=/ปูพื้น/.test(l)?'MAT':/เตียง/.test(l)?'BED':'';
+        if(/^G(9|10|11)$/.test(one)){if(k)xb.push(one+k);warn.push(k?'มีที่นอนเสริม ตรวจแบบและจำนวนของ '+one:'มีที่นอนเสริม '+one+' เลือกปูพื้นหรือเตียงเสริมเอง')}
+        else if(one==='G12')warn.push('G12 เสริมที่นอนไม่ได้ ตรวจกับลูกค้า');
+        else if(u.includes('G9'))warn.push('มีที่นอนเสริม เลือกห้องและจำนวนเอง');
+        else{xb.push(...u);warn.push('มีเตียงเสริม ใส่ราคาเตียงเสริมเอง')}}
       const p=l.match(/\(([^)]+)\)/);if(p)note.push(l.replace(/^[*•][ \t]*/,''));continue}
     if(units.length||note.length||/^[^\p{L}\p{N}(]/u.test(l)&&head.length)note.push(l.replace(/^[^\p{L}\p{N}(]+|[^\p{L}\p{M}\p{N})]+$/gu,''));else head.push(l)}
   let h=head.join(' ');
