@@ -415,9 +415,11 @@ const sel=(n,arr,v)=>`<select name="${n}" id="f-${n}">${arr.map(x=>`<option valu
 const slipIn=()=>`<label for="f-slip">แนบสลิป / ใบเสร็จ (ถ้ามี)</label><input type="file" name="slip" id="f-slip" accept="image/*,application/pdf">`;
 const slipLink=u=>safeUrl(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">ดูสลิป</a>`:'';
 const busyBtn=(b,t)=>{b.disabled=!!t;if(t){b.dataset.t=b.textContent;b.textContent=t}else if(b.dataset.t)b.textContent=b.dataset.t};
+const DISC_BAD='ส่วนลดต้องไม่ติดลบ และไม่เกินยอดก่อนลด ตรวจตัวเลขอีกครั้ง';
+/** ส่วนลดเป็น % (dBy 'pct') หรือเป็นเงินบาทจากยอดรวมทั้งการจอง ('amt') แบบเงินบันทึก discPct = 0 และใช้ช่อง discount ช่องเดียว */
 function quote(q,ci,co){const mon=q.rent==='month',n=mon?q.mon:ci&&co&&co>ci?dayN(co)-dayN(ci):0;let per=0;
 if(q.mode==='whole'){per=WHOLE.find(w=>w.id===q.whole)?.price||0}else{per=q.rooms.reduce((s,r)=>s+(r===RR?num(q.rp):RM[r]?.price||0),0)+(q.karaoke?KR_PRICE:0)}
-const room=per*n,xb=q.xb.length*num(q.xbPrice)*n,sub=room+xb,disc=q.dOn?Math.round(sub*num(q.dPct))/100:0,total=sub-disc;return{n,per,room,xb,sub,disc,total,dep:mon?num(q.md):Math.round(total*50)/100}}
+const room=per*n,xb=q.xb.length*num(q.xbPrice)*n,sub=room+xb,want=!q.dOn?0:q.dBy==='amt'?r2(num(q.dAmt)):Math.round(sub*num(q.dPct))/100,disc=Math.min(Math.max(want,0),sub),total=r2(sub-disc);return{n,per,room,xb,sub,disc,over:want>sub||want<0,total,dep:mon?num(q.md):Math.round(total*50)/100}}
 function capOf(q){return q.mode==='whole'?(WHOLE.find(w=>w.id===q.whole)?.cap||0):q.rooms.reduce((s,r)=>s+(RM[r]?.cap||0),0)}
 /* ---------- กล่องจากบอท LINE (LineBot.gs v2) บอทเก็บให้ คนกดยืนยัน ถ้าหลังบ้านยังเป็นตัวเก่า ส่วนนี้จะไม่แสดง ---------- */
 let ibAt=0;
@@ -542,7 +544,7 @@ for(const k of m.miss){const e=f[k];if(!e||!e.style)continue;e.style.borderColor
 /** ค่าเช่าเรือนรับรองต่อคืนหรือต่อเดือนที่บันทึกไว้ = ค่าห้องรวม ÷ จำนวนคืน (เดือน) ลบราคาห้องอื่นในการจองเดียวกัน */
 function rrRate(b){if(!(b.rooms||[]).includes(RR)||!num(b.roomCharge))return'';const n=isMon(b)?monthsOf(b):nights(b),v=n?r2(num(b.roomCharge)/n-realRooms(b).reduce((s,r)=>s+(RM[r]?.price||0),0)-(b.karaoke?KR_PRICE:0)):0;return v>0?v:''}
 function bookingForm(b,isNew,msg,done){const n=!b||!!isNew;b=b||{checkIn:today(),checkOut:addDays(today(),1)};
-const q={view:b.mode||'rooms',mode:b.mode||'rooms',rooms:realRooms(b),rent:isMon(b)?'month':'day',mon:isMon(b)?monthsOf(b):1,rp:rrRate(b),md:isMon(b)?num(b.depositDue)||'':'',whole:b.whole||'',karaoke:!!b.karaoke,xb:[...(b.xbeds||[])],xbPrice:b.xbPrice??'',dOn:num(b.discPct)>0,dPct:num(b.discPct)||10};let payPick='';
+const q={view:b.mode||'rooms',mode:b.mode||'rooms',rooms:realRooms(b),rent:isMon(b)?'month':'day',mon:isMon(b)?monthsOf(b):1,rp:rrRate(b),md:isMon(b)?num(b.depositDue)||'':'',whole:b.whole||'',karaoke:!!b.karaoke,xb:[...(b.xbeds||[])],xbPrice:b.xbPrice??'',dOn:num(b.discPct)>0||num(b.discount)>0,dBy:num(b.discount)>0&&!num(b.discPct)?'amt':'pct',dPct:num(b.discPct)||10,dAmt:num(b.discount)&&!num(b.discPct)?num(b.discount):''};let payPick='';
 openSheet(`<form id="bf"><div class="row"><h2 class="grow">${n?'จองใหม่':'แก้ไขการจอง'}</h2><button type="button" class="btn" data-x>ปิด</button></div>${msg?msgBox(msg):''}
 <label for="f-name">ชื่อผู้เข้าพัก *</label><input name="name" id="f-name" required value="${esc(b.name)}" autocomplete="off">
 <div class="g2"><div><label for="f-phone">เบอร์โทร</label><input name="phone" id="f-phone" type="tel" inputmode="tel" value="${esc(b.phone)}"></div><div><label for="f-pax">จำนวนผู้เข้าพัก</label><input name="pax" id="f-pax" inputmode="numeric" value="${esc(b.pax)}"></div></div>
@@ -558,9 +560,10 @@ const f=$('#bf'),rp=$('#rp');
 const drawQ=()=>{const ci=f.checkIn.value,co=f.checkOut.value,Q=quote(q,ci,co),cap=capOf(q)+q.xb.length,pax=num(f.pax.value);$('#rq').innerHTML=`<div class="card" style="background:var(--soft);margin-top:12px"><table><tbody>
 <tr><td>${q.rent==='month'?'ค่าเช่า':'ค่าห้อง'} ${baht(Q.per)} × ${Q.n} ${q.rent==='month'?'เดือน':'คืน'}</td><td class="n">${baht(Q.room)}</td></tr>
 ${q.xb.length?`<tr><td>เตียงเสริม ${q.xb.length} เตียง × ${Q.n} คืน</td><td class="n">${q.xbPrice===''?'ยังไม่ใส่ราคา':baht(Q.xb)}</td></tr>`:''}
-${Q.disc?`<tr><td>ส่วนลด ${baht(num(q.dPct))}%</td><td class="n">−${baht(Q.disc)}</td></tr>`:''}
+${Q.disc?`<tr><td>ส่วนลด${q.dBy==='amt'?'':' '+baht(num(q.dPct))+'%'}</td><td class="n">−${baht(Q.disc)}</td></tr>`:''}
 <tr><th>ยอดรวม</th><td class="n"><b>${baht(Q.total)}</b></td></tr><tr><th>${q.rent==='month'?'มัดจำที่ตกลงกัน':'มัดจำ 50%'}</th><td class="n"><b>${baht(Q.dep)}</b></td></tr></tbody></table>
 ${q.rooms.includes(RR)&&!num(q.rp)?'<div class="warnbox">ยังไม่ได้ใส่ค่าเช่าเรือนรับรอง</div>':''}
+${Q.over&&Q.sub?`<div class="warnbox">${DISC_BAD}</div>`:''}
 ${cap&&pax>cap?`<div class="warnbox">จำนวนผู้เข้าพัก ${pax} คน เกินที่ห้องรับได้ ${cap} คน</div>`:''}</div>`;if(msg?.b._total&&Q.sub&&Math.abs(msg.b._total-Q.total)>=1)$('#rq').firstChild.insertAdjacentHTML('beforeend',`<div class="warnbox">ในข้อความบอกยอดรวม ${baht(msg.b._total)} แต่แอปคิดได้ ${baht(Q.total)} ตรวจจำนวนคืน ห้อง หรือส่วนลด</div>`);drawPay(Q)};
 // ปุ่มรับเงิน: มัดจำ หรือจ่ายเต็มครั้งเดียว (รายเดือน = ค่าเช่าเดือนแรก) กดซ้ำเพื่อยกเลิก ถ้ายอดรวมเปลี่ยนหลังกด ยอดเงินเปลี่ยนตาม
 const month1=Q=>rentPlan({checkIn:f.checkIn.value,rooms:[...q.rooms,MON],total:Q.total,checkOut:f.checkOut.value,payments:[]})[0]?.amount||0;
@@ -581,7 +584,7 @@ ${q.view==='rooms'?HOUSES.map(h=>`<p class="mut" style="margin:10px 0 4px">${esc
 :WHOLE.map(wBtn).join('')+'<p class="mut">G13 บ้านวิวแม่น้ำขายเหมาอยู่แล้ว และเรือนรับรอง เลือกได้ในแบบ "เลือกเป็นห้อง"</p>'}
 ${xbOk.length?`<h3 style="margin-top:14px">เตียงเสริม</h3><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${xbOk.map(r=>`<label class="ck"><input type="checkbox" data-xb="${r}" ${q.xb.includes(r)?'checked':''}> ${r}${r==='G7'?' (แคบ)':''}</label>`).join('')}</div>
 <label for="xbp">ราคาเตียงเสริม ต่อเตียง ต่อคืน</label><input id="xbp" inputmode="decimal" value="${esc(q.xbPrice)}" placeholder="ยังไม่กำหนดราคา กรอกเอง">`:''}
-<label class="ck" style="margin-top:14px"><input type="checkbox" id="dOn" ${q.dOn?'checked':''}> ให้ส่วนลด</label>${q.dOn?`<div class="row"><input id="dPct" inputmode="decimal" value="${esc(q.dPct)}" style="width:90px"><span>%</span></div>`:''}
+<label class="ck" style="margin-top:14px"><input type="checkbox" id="dOn" ${q.dOn?'checked':''}> ให้ส่วนลด</label>${q.dOn?`<div class="seg" style="margin:8px 0">${[['pct','ลดเป็น %'],['amt','ลดเป็นเงิน (บาท)']].map(([k,t])=>`<button type="button" class="btn ${q.dBy===k?'on':''}" data-db="${k}" aria-pressed="${q.dBy===k}">${t}</button>`).join('')}</div><div class="row">${q.dBy==='amt'?`<input id="dAmt" aria-label="ส่วนลดเป็นเงิน" inputmode="decimal" value="${esc(q.dAmt)}" placeholder="เช่น 200" style="width:130px"><span>บาท จากยอดรวมทั้งการจอง</span>`:`<input id="dPct" aria-label="ส่วนลดเป็นเปอร์เซ็นต์" inputmode="decimal" value="${esc(q.dPct)}" style="width:90px"><span>%</span>`}</div>`:''}
 `;
 drawQ();
 rp.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{q.view=x.dataset.m;q.mode=q.view==='rooms'&&WHOLE.find(w=>w.id===q.whole)?.house?'whole':q.view;draw()});
@@ -597,13 +600,15 @@ if(!off&&unitsOf({mode:'rooms',rooms:q.rooms,karaoke:q.karaoke}).some(u=>!w.unit
 q.mode=off?q.view:'whole';q.whole=off?'':w.id;q.rooms=[];q.karaoke=false;draw()});
 rp.querySelectorAll('[data-xb]').forEach(x=>x.onchange=()=>{const r=x.dataset.xb;q.xb=x.checked?[...q.xb,r]:q.xb.filter(y=>y!==r);draw()});
 const xbp=$('#xbp');if(xbp)xbp.oninput=()=>{q.xbPrice=xbp.value.trim();drawQ()};
-$('#dOn').onchange=e=>{q.dOn=e.target.checked;draw()};const dp=$('#dPct');if(dp)dp.oninput=()=>{q.dPct=dp.value;drawQ()};};
+$('#dOn').onchange=e=>{q.dOn=e.target.checked;draw()};const dp=$('#dPct');if(dp)dp.oninput=()=>{q.dPct=dp.value;drawQ()};const da=$('#dAmt');if(da)da.oninput=()=>{q.dAmt=da.value.trim();drawQ()};
+rp.querySelectorAll('[data-db]').forEach(x=>x.onclick=()=>{q.dBy=x.dataset.db;draw();$(q.dBy==='amt'?'#dAmt':'#dPct').focus()});};
 ['checkIn','checkOut'].forEach(k=>f[k].addEventListener('change',draw));f.pax.addEventListener('input',drawQ);if(f.dep)f.dep.addEventListener('input',()=>{payPick='';drawQ()});if(msg)fillMsg(f,msg);draw();
 f.onsubmit=async ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(f));if(d.checkOut<=d.checkIn){toast('วันออกต้องหลังวันเข้า');return}
 const us=unitsOf(q);if(!us.length){toast('เลือกห้องก่อน');return}if(clash(us,d.checkIn,d.checkOut,b.id).length){toast('มีห้องที่ไม่ว่างในช่วงวันนี้');return}
 if(num(d.dep)>0&&msg?.b._paid&&!d.depDate){toast('ใส่วันที่รับเงิน');f.depDate.focus();return}
+if(quote(q,d.checkIn,d.checkOut).over){toast(DISC_BAD);$(q.dBy==='amt'?'#dAmt':'#dPct')?.focus();return}
 const Q=quote(q,d.checkIn,d.checkOut),sv=$('#sv'),had=rcIds();busyBtn(sv,'กำลังบันทึก…');
-try{const rec={name:d.name.trim(),phone:d.phone.trim(),pax:d.pax.trim(),idType:d.idType,idno:d.idno.trim(),checkIn:d.checkIn,checkOut:d.checkOut,mode:q.mode,rooms:q.mode!=='rooms'?[]:q.rent==='month'?[...q.rooms,MON]:q.rooms,whole:q.mode==='whole'?q.whole:'',karaoke:q.mode==='rooms'&&q.karaoke,xbeds:q.xb,xbPrice:q.xbPrice,discPct:q.dOn?num(q.dPct):0,roomCharge:Q.room,xbCharge:Q.xb,discount:Q.disc,total:Q.total,depositDue:Q.dep,source:(d.source||'').trim(),note:d.note.trim()};
+try{const rec={name:d.name.trim(),phone:d.phone.trim(),pax:d.pax.trim(),idType:d.idType,idno:d.idno.trim(),checkIn:d.checkIn,checkOut:d.checkOut,mode:q.mode,rooms:q.mode!=='rooms'?[]:q.rent==='month'?[...q.rooms,MON]:q.rooms,whole:q.mode==='whole'?q.whole:'',karaoke:q.mode==='rooms'&&q.karaoke,xbeds:q.xb,xbPrice:q.xbPrice,discPct:q.dOn&&q.dBy==='pct'?num(q.dPct):0,roomCharge:Q.room,xbCharge:Q.xb,discount:Q.disc,total:Q.total,depositDue:Q.dep,source:(d.source||'').trim(),note:d.note.trim()};
 rec.room=roomsLabel(rec);if(!n)rec.status=d.status;const p={id:n?'':b.id,b:rec};const got=n&&num(d.dep)>0?{amount:num(d.dep),date:d.depDate||today(),method:d.method,slip:await prepSlip(f.slip?.files?.[0])}:null,full=!!got&&isFull(got.amount,Q);
 if(got&&!full)p.dep=got;const ids=new Set(S.bookings.map(x=>x.id));await api('saveBooking',p);
 // หลังบ้านลงเงินที่ส่งมากับการจองเป็น "มัดจำ" เสมอ จ่ายเต็มจึงลงแยกเป็น "ชำระค่าห้อง"
@@ -785,7 +790,7 @@ openSheet(`<div class="row"><span class="rm" style="font-size:18px">${esc(rmShor
 <p style="margin:10px 0"><span class="tag ${STC[b.status]||''}">${esc(b.status)}</span> ${thD(b.checkIn)} → ${thD(b.checkOut)} · ${stayLen(b)}${b.pax?' · '+esc(b.pax)+' คน':''}<br><b>${esc(roomsLabel(b))}</b>${(b.xbeds||[]).length?' · เตียงเสริม '+esc(b.xbeds.join(', ')):''}</p>
 ${late?'<div id="lt"></div>':''}${b.status===CX&&!String(b.note||'').startsWith(NOSHOW)?'<div class="warnbox">กติกาคืนมัดจำเมื่อยกเลิก: รอเจ้าของยืนยัน ตอนนี้ให้บันทึกการคืนเงินเองที่ "คืนเงินลูกค้า"</div>':''}
 <table><tbody>${[['เบอร์โทร',b.phone],[b.idType||'บัตร/พาสปอร์ต',b.idno],['ช่องทางจอง',b.source],['หมายเหตุ',b.note],['ผู้บันทึก',b.createdBy]].filter(r=>r[1]).map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}
-<tr><th>${isMon(b)?'ค่าเช่า '+monthsOf(b)+' เดือน':'ค่าห้อง'}</th><td class="n">${baht(num(b.roomCharge))}</td></tr>${num(b.xbCharge)?`<tr><th>เตียงเสริม</th><td class="n">${baht(num(b.xbCharge))}</td></tr>`:''}${num(b.discount)?`<tr><th>ส่วนลด ${baht(num(b.discPct))}%</th><td class="n">−${baht(num(b.discount))}</td></tr>`:''}
+<tr><th>${isMon(b)?'ค่าเช่า '+monthsOf(b)+' เดือน':'ค่าห้อง'}</th><td class="n">${baht(num(b.roomCharge))}</td></tr>${num(b.xbCharge)?`<tr><th>เตียงเสริม</th><td class="n">${baht(num(b.xbCharge))}</td></tr>`:''}${num(b.discount)?`<tr><th>ส่วนลด${num(b.discPct)?' '+baht(num(b.discPct))+'%':''}</th><td class="n">−${baht(num(b.discount))}</td></tr>`:''}
 <tr><th>ยอดรวม</th><td class="n"><b>${baht(t)}</b></td></tr>${isMon(b)&&!dd?'':`<tr><th>${isMon(b)?'มัดจำที่ตกลงกัน':'มัดจำ 50%'}</th><td class="n">${baht(dd)} ${p>=dd?'<span class="tag ok">ครบ</span>':'<span class="tag warn">ยังไม่ครบ</span>'}</td></tr>`}
 <tr><th>รับแล้ว</th><td class="n">${baht(p)}${t>0&&p>=t&&b.status!==CX?' <span class="tag ok">จ่ายครบแล้ว</span>':''}</td></tr>${b.status===CX?'':`<tr><th>${isMon(b)?'ค่าเช่าที่เหลือทั้งสัญญา':'คงค้าง'}</th><td class="n"><b>${baht(t-p)}</b></td></tr>`}</tbody></table>${rentCard(b)}
 <div class="row" style="margin:14px 0;flex-wrap:wrap">${next?`<button class="btn p grow" data-st="${esc(next[0])}">${next[1]}</button>`:''}<button class="btn grow" id="eb">แก้ไข</button>${b.status===BK&&!late?`<button class="btn d grow" data-st="${CX}">ยกเลิก</button>`:''}</div>
